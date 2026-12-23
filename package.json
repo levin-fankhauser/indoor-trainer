@@ -1,0 +1,16 @@
+{
+  "name": "indoor-trainer",
+  "version": "1.0.0",
+  "description": "Indoor Training app to work with Zwift Ride and Zwift Indoor Trainers.",
+  "license": "ISC",
+  "author": "levin-fankhauser",
+  "type": "commonjs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}
