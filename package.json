@@ -1,16 +1,44 @@
 {
   "name": "indoor-trainer",
   "version": "1.0.0",
-  "description": "Indoor Training app to work with Zwift Ride and Zwift Indoor Trainers.",
+  "description": "Radball Indoor-Trainings-App für Elite Rivo (FTMS) und Zwift Ride.",
   "license": "ISC",
   "author": "levin-fankhauser",
   "type": "commonjs",
-  "main": "main.js",
+  "main": "./out/main/index.js",
   "scripts": {
-    "start": "electron .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node ./node_modules/electron-vite/bin/electron-vite.js dev",
+    "build": "node ./node_modules/electron-vite/bin/electron-vite.js build",
+    "preview": "node ./node_modules/electron-vite/bin/electron-vite.js preview",
+    "start": "node ./node_modules/electron-vite/bin/electron-vite.js preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "ELECTRON_RUN_AS_NODE=1 node ./node_modules/electron/cli.js ./node_modules/drizzle-kit/bin.js studio",
+    "rebuild": "node ./node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3",
+    "postinstall": "node ./node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^1.0.0-rc.6",
+    "lucide-react": "^1.96.0",
+    "zustand": "^5.0.5"
   },
   "devDependencies": {
-    "electron": "^45.7.0"
+    "@electron/rebuild": "^4.0.0",
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "drizzle-kit": "^1.0.0-rc.6",
+    "electron": "^45.8.2",
+    "electron-vite": "^6.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

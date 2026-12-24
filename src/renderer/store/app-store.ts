@@ -1,0 +1,120 @@
+import { create } from "zustand";
+import type {
+  AppSettings,
+  ControllerMappingRecord,
+  DbInfo,
+  FtpHistoryRecord,
+  FtpSource,
+  GearProfile,
+  MappingContext,
+  SessionRecord,
+  WorkoutRecord,
+} from "@shared/types";
+
+export type ActiveView = "hud" | "workouts" | "history" | "settings";
+
+interface AppState {
+  activeView: ActiveView;
+  loading: boolean;
+  error: string | null;
+  dbInfo: DbInfo | null;
+  settings: AppSettings | null;
+  gearProfiles: GearProfile[];
+  mappings: ControllerMappingRecord[];
+  workouts: WorkoutRecord[];
+  sessions: SessionRecord[];
+  ftpHistory: FtpHistoryRecord[];
+
+  setActiveView: (view: ActiveView) => void;
+  hydrate: () => Promise<void>;
+  updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
+  resetMappings: (context?: MappingContext) => Promise<void>;
+  addFtpEntry: (ftpWatts: number, source: FtpSource) => Promise<void>;
+}
+
+export const useAppStore = create<AppState>((set) => ({
+  activeView: "hud",
+  loading: true,
+  error: null,
+  dbInfo: null,
+  settings: null,
+  gearProfiles: [],
+  mappings: [],
+  workouts: [],
+  sessions: [],
+  ftpHistory: [],
+
+  setActiveView: (view) => set({ activeView: view }),
+
+  hydrate: async () => {
+    set({ loading: true, error: null });
+    try {
+      const [dbInfo, settings, gearProfiles, mappings, workouts, sessions, ftpHistory] =
+        await Promise.all([
+          window.dbApi.getInfo(),
+          window.dbApi.settings.getAll(),
+          window.dbApi.gearProfiles.list(),
+          window.dbApi.mappings.list(),
+          window.dbApi.workouts.list(),
+          window.dbApi.sessions.list(),
+          window.dbApi.ftp.list(),
+        ]);
+
+      set({
+        dbInfo,
+        settings,
+        gearProfiles,
+        mappings,
+        workouts,
+        sessions,
+        ftpHistory,
+        loading: false,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message, loading: false });
+    }
+  },
+
+  updateSettings: async (partial) => {
+    try {
+      const updated = await window.dbApi.settings.update(partial);
+      set({ settings: updated, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
+  resetMappings: async (context) => {
+    try {
+      await window.dbApi.mappings.reset(context);
+      const allMappings = await window.dbApi.mappings.list();
+      set({ mappings: allMappings, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
+  addFtpEntry: async (ftpWatts, source) => {
+    try {
+      await window.dbApi.ftp.add({
+        ftpWatts,
+        source,
+        updateSettings: true,
+      });
+      const [ftpHistory, settings] = await Promise.all([
+        window.dbApi.ftp.list(),
+        window.dbApi.settings.getAll(),
+      ]);
+      set({ ftpHistory, settings, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+}));
