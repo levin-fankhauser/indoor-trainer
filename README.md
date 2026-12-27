@@ -1,51 +1,51 @@
-# Radball Indoor Trainer
+# Cycle-Ball Indoor Trainer
 
-Desktop-Anwendung für hochspezifisches Indoor-Training im **Radball** (Spielzeit: 2 × 7 Minuten) — entwickelt für **Elite Rivo (FTMS)**, **Zwift Ride** und optionale BLE-Herzfrequenzgurte unter macOS.
+Desktop application for sport-specific **Cycle-Ball** indoor training (match duration: 2 × 7 minutes) — built for **Elite Rivo (FTMS)**, **Zwift Ride**, and optional BLE heart rate monitors on macOS.
 
 ## Features
 
-- **BLE-Hardware-Layer & Auto-Connect**
-  - **Smart-Trainer (FTMS `0x1826`):** Live-Leistung (W), Trittfrequenz (RPM), Geschwindigkeit, berechnetes Drehmoment (Nm), serialisierte Control-Point-Queue mit Command-Coalescing (`ERG`, `Slope`/`Simulation`, `Resistance`).
-  - **Zwift Ride (`0xFC82`):** `RideOn`-Handshake, 16-Tasten-Bitmaske, analoge Brems-/Lenkhebel (Hysterese), Master-/Slave-Erkennung inkl. 1-Klick-Wechsel.
-  - **Herzfrequenz (`0x180D`):** Direkte Kopplung mit automatischem Fallback auf FTMS-HR-Bridging.
-  - **Konfigurierbares Mapping & Virtuelles Schalten:** Kontextabhängige Belegung (*Während der Fahrt* / *Im Menü*) inkl. Learn-Modus, frei editierbarem Gangprofil und Sprint-Makro.
-- **Workout-Engine & Presets**
-  - Driftfreier 1-Hz-Loop (`performance.now()`), automatischer **ERG ↔ Slope Pre-Switch** vor Sprints, Audio-Cues (Web Audio API & optional `speechSynthesis`), kontrastreiches Vollbild-HUD.
-  - Integrierte Presets: **Antrittstraining (Drehmoment)**, **Radball-Match-Simulator (Fix & Reaktiv)**, **Turnier-Simulation**, **Zone 2**, **Sweetspot**, **Over-Under** sowie **FTP-Tests (20 min & Ramp)** mit automatischer Zonenberechnung.
-- **Historie, Metriken & `.fit`-Export**
-  - Lokale Speicherung in SQLite (`better-sqlite3` + Drizzle ORM, WAL-Modus) im 1-Hz-Raster.
-  - **Power-Duration-Curve (PDC)** mit Radball-Fokus (**5 s – 7 min**), Zeitraum-Filter (`30 Tage` / `90 Tage` / `Gesamt`), **Watt / W/kg**-Umschaltung und Session-Vergleich.
-  - Session-Detailansicht mit interaktivem Telemetrie-Chart (Leistung, ERG-Ziel, HF, RPM, Drehmoment, Sprint-/Lap-Marker), Normalized Power, Zonenverteilung (Z1–Z7), Sprint-Tabelle (Peak, Time-to-Peak, Fatigue Index) und FTP-Trend.
-  - **`.fit`-Export (`@garmin/fitsdk`)** für Garmin Connect, Strava & Intervals.icu (`cycling` / `indoorCycling` inkl. automatischer Intervall- und manueller `Z`-Laps).
-- **Workout-Editor & Import / Export**
-  - Visueller Block-Editor (strukturelle ERG-/Slope-Blöcke, Serien-/Intervall-Generator, Live-Profil-Vorschau, Presets als Vorlage kopierbar).
-  - Import von **`.zwo`**, **`.mrc`**, **`.erg`** und **`.json`** sowie Export als **`.json`** und **`.zwo`** (z. B. für ROUVY, Zwift oder Intervals.icu).
+- **BLE Hardware Layer & Auto-Connect**
+  - **Smart Trainer (FTMS `0x1826`):** Live power (W), cadence (RPM), speed, calculated torque (Nm), and a serialized Control Point write queue with command coalescing (`ERG`, `Slope`/`Simulation`, `Resistance`).
+  - **Zwift Ride (`0xFC82`):** `RideOn` handshake, 16-button bitmask, analog brake/steering levers (with hysteresis), and Master/Slave detection including 1-click Master switching.
+  - **Heart Rate (`0x180D`):** Direct pairing with automatic fallback to FTMS HR bridging.
+  - **Configurable Mapping & Virtual Shifting:** Context-aware button bindings (*Ride* / *Menu*) with Learn mode, editable virtual gear profile, sprint macro, and 3-level handlebar navigation (Sidebar ↔ Screen Content ↔ Modals).
+- **Workout Engine & Presets**
+  - Drift-free 1 Hz loop (`performance.now()`), automatic **ERG ↔ Slope pre-switch** before sprints, audio cues (Web Audio API and optional `speechSynthesis`), and a high-contrast fullscreen HUD.
+  - Built-in presets: **Torque Acceleration Sprints**, **Cycle-Ball Match Simulator (Fixed & Reactive)**, **Tournament Simulation**, **Zone 2**, **Sweetspot**, **Over-Under**, and **FTP Tests (20 min & Ramp)** with automatic training zone calculation.
+- **History, Metrics & `.fit` Export**
+  - Local 1 Hz session storage in SQLite (`better-sqlite3` + Drizzle ORM, WAL mode).
+  - **Power-Duration Curve (PDC)** focused on the Cycle-Ball-relevant range (**5 s – 7 min**), timeframe filter (`30 Days` / `90 Days` / `All`), **Watts / W/kg** toggle, and session comparison.
+  - Session detail view with interactive telemetry chart (power, ERG target, HR, RPM, torque, sprint/lap markers), Normalized Power, zone distribution (Z1–Z7), sprint table (peak power, time-to-peak, fatigue index), and FTP trend sparkline.
+  - **`.fit` export (`@garmin/fitsdk`)** for Garmin Connect, Strava, and Intervals.icu (`cycling` / `indoorCycling` including automatic interval laps and manual `Z` lap markers).
+- **Workout Editor & Import / Export**
+  - Visual block editor (structured ERG/Slope blocks, series/interval generator, live profile preview, and preset duplication as templates).
+  - Import from **`.zwo`**, **`.mrc`**, **`.erg`**, and **`.json`**, plus export to **`.json`** and **`.zwo`** (e.g. for ROUVY, Zwift, or Intervals.icu).
 
-## Tech-Stack
+## Tech Stack
 
 - **Shell / Build:** Electron, `electron-vite`, TypeScript
 - **UI:** React 19, Tailwind CSS v4, `lucide-react`, Zustand
-- **Datenbank:** SQLite (`better-sqlite3`) + Drizzle ORM
+- **Database:** SQLite (`better-sqlite3`) + Drizzle ORM
 - **Export:** `@garmin/fitsdk`
 - **Tests:** Vitest
 
-## Entwicklung & Befehle
+## Development & Commands
 
 ```bash
-# Abhängigkeiten installieren (inkl. Rebuild von better-sqlite3 für Electron)
+# Install dependencies (rebuilds better-sqlite3 for Electron)
 npm install
 
-# App im Entwicklungsmodus starten
+# Start app in development mode
 npm run dev
 
-# Typecheck (Main, Preload & Renderer)
+# Typecheck (main, preload & renderer)
 npm run typecheck
 
-# Unit-Tests ausführen
+# Run unit tests
 npm test
 
-# Produktions-Build erstellen
+# Create production build
 npm run build
 ```
 
-> **Hinweis zu BLE unter macOS:** Smart-Trainer, Zwift Ride und HR-Gurt bitte **nicht** in den macOS-Systemeinstellungen koppeln — die Verbindung erfolgt direkt über die App via Web Bluetooth.
+> **macOS BLE Note:** Do **not** pair your smart trainer, Zwift Ride, or heart rate monitor in macOS System Settings — all devices connect directly inside the app via Web Bluetooth.
