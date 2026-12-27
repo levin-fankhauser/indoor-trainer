@@ -10,6 +10,7 @@ import type {
   BleDeviceInfo,
   BleSavedDevices,
   ControllerMappingRecord,
+  DigitalButtonId,
   GearProfile,
   MappingContext,
   MenuAction,
@@ -22,7 +23,7 @@ import { InputMapper, type MappedActionEvent } from "../engine/input-mapper";
 import { VirtualShifter } from "../engine/virtual-shifter";
 import { FtmsClient } from "./ftms-client";
 import { HeartRateClient } from "./hr-client";
-import { ZwiftRideClient } from "./zwift-ride-client";
+import { ZwiftRideClient, type AnalogButtonReading } from "./zwift-ride-client";
 
 const MENU_ACTION_SET = new Set<string>([
   "MENU_UP",
@@ -67,6 +68,7 @@ class DeviceManager {
   private currentHrDeviceName: string | null = null;
 
   private menuHandler: ((action: MenuAction) => void) | null = null;
+  private idleHudBackHandler: (() => void) | null = null;
   private workoutActionHandler: ((action: RideAction) => WorkoutActionResult) | null = null;
   private trainerDisconnectHandler: (() => void) | null = null;
 
@@ -335,6 +337,80 @@ class DeviceManager {
     }
 
     useBleStore.getState().setShifter(this.shifter.getState());
+
+    if (typeof window !== "undefined") {
+      const sim = {
+        state: (
+          pressedIds: DigitalButtonId[],
+          analogButtons: AnalogButtonReading[] = [],
+        ) => this.simulateRideState(pressedIds, analogButtons),
+        press: async (buttonId: DigitalButtonId, holdMs = 80) => {
+          this.simulateRideState([buttonId], []);
+          await new Promise((r) => window.setTimeout(r, holdMs));
+          this.simulateRideState([], []);
+          await new Promise((r) => window.setTimeout(r, 80));
+        },
+        getContext: () => this.getInputContext(),
+        setMockTrainerConnected: (connected: boolean) => {
+          useBleStore.getState().setTrainerSlot({
+            status: connected ? "connected" : "disconnected",
+            deviceId: connected ? "mock-trainer" : null,
+            deviceName: connected ? "Mock Trainer" : null,
+            error: null,
+          });
+        },
+        getState: () => {
+          const app = useAppStore.getState();
+          const ble = useBleStore.getState();
+          const navFocusEl = document.querySelector<HTMLElement>(
+            '[data-nav-focus="true"]',
+          );
+          const el = navFocusEl ?? (document.activeElement as HTMLElement | null);
+          let activeElementInfo: Record<string, unknown> | null = null;
+          if (el && el !== document.body) {
+            const rect = el.getBoundingClientRect();
+            const cs = window.getComputedStyle(el);
+            const inViewport =
+              rect.top >= 0 &&
+              rect.bottom <= window.innerHeight &&
+              rect.left >= 0 &&
+              rect.right <= window.innerWidth;
+            activeElementInfo = {
+              tag: el.tagName,
+              text: (el.textContent || el.getAttribute("aria-label") || "")
+                .trim()
+                .replace(/\s+/g, " ")
+                .slice(0, 60),
+              inViewport,
+              outlineStyle: cs.outlineStyle,
+              outlineWidth: cs.outlineWidth,
+              outlineColor: cs.outlineColor,
+              boxShadow: cs.boxShadow,
+              hasFocusVisibleMatch: el.matches(":focus-visible"),
+              hasControllerFocusAttr: el.getAttribute("data-nav-focus") === "true",
+              isActiveParamOpt: el.getAttribute("data-active") === "true",
+              insideDialog: Boolean(el.closest('[role="dialog"]')),
+            };
+          }
+          return {
+            activeView: app.activeView,
+            navZone: app.navZone,
+            context: this.getInputContext(),
+            pauseOverlayOpen: ble.pauseOverlayOpen,
+            hudCompact: ble.hudCompact,
+            gradePercent: ble.shifter.gradePercent,
+            gearIndex: ble.shifter.gearIndex,
+            feedback: ble.lastActionFeedback,
+            activeElementInfo,
+            dialogOpen: Boolean(document.querySelector('[role="dialog"]')),
+            dialogTitle:
+              document.querySelector('[role="dialog"] h2')?.textContent?.trim() ??
+              null,
+          };
+        },
+      };
+      (window as unknown as Record<string, unknown>).__zwiftSim = sim;
+    }
   }
 
   dispose(): void {
@@ -368,8 +444,37 @@ class DeviceManager {
     this.inputMapper.setContext(context);
   }
 
+  getInputContext(): MappingContext {
+    return this.inputMapper.getContext();
+  }
+
+  simulateRideState(
+    pressedIds: DigitalButtonId[],
+    analogButtons: AnalogButtonReading[] = [],
+  ): void {
+    let analogLeft = 0;
+    let analogRight = 0;
+    for (const a of analogButtons) {
+      if (a.location === 0) analogLeft = a.analogValue ?? 0;
+      if (a.location === 1) analogRight = a.analogValue ?? 0;
+    }
+    useBleStore.getState().setRideStateSnapshot({
+      pressedIds,
+      analogLeft,
+      analogRight,
+    });
+    this.inputMapper.processRideState({
+      pressedIds,
+      analogButtons,
+    });
+  }
+
   setMenuHandler(handler: ((action: MenuAction) => void) | null): void {
     this.menuHandler = handler;
+  }
+
+  setIdleHudBackHandler(handler: (() => void) | null): void {
+    this.idleHudBackHandler = handler;
   }
 
   // --- BLE Connect / Disconnect ---
@@ -897,9 +1002,25 @@ class DeviceManager {
         this.toggleSprintMacro();
         break;
       case "ERG_OFFSET_UP":
+        if (this.shifter.getState().mode !== "erg") {
+          ble.setLastActionFeedback({
+            label: "Im Slope-Modus (B für ERG)",
+            inputLabel,
+            timestamp: Date.now(),
+          });
+          return;
+        }
         this.adjustErgWatts(5);
         break;
       case "ERG_OFFSET_DOWN":
+        if (this.shifter.getState().mode !== "erg") {
+          ble.setLastActionFeedback({
+            label: "Im Slope-Modus (B für ERG)",
+            inputLabel,
+            timestamp: Date.now(),
+          });
+          return;
+        }
         this.adjustErgWatts(-5);
         break;
       case "TOGGLE_ERG_SLOPE":
@@ -919,8 +1040,23 @@ class DeviceManager {
       case "PAUSE_RESUME":
         ble.setPauseOverlayOpen(true);
         break;
-      case "SKIP_INTERVAL":
       case "PREV_INTERVAL":
+        if (this.idleHudBackHandler) {
+          this.idleHudBackHandler();
+          ble.setLastActionFeedback({
+            label: "Hauptmenü (Sidebar)",
+            inputLabel,
+            timestamp: Date.now(),
+          });
+          return;
+        }
+        ble.setLastActionFeedback({
+          label: `${ACTION_LABELS[event.action]} (kein aktives Workout)`,
+          inputLabel,
+          timestamp: Date.now(),
+        });
+        return;
+      case "SKIP_INTERVAL":
         ble.setLastActionFeedback({
           label: `${ACTION_LABELS[event.action]} (kein aktives Workout)`,
           inputLabel,

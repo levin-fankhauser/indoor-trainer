@@ -673,14 +673,27 @@ export function HistoryView() {
                   <th className="py-2 text-right">Aktionen</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/70">
+              <tbody
+                data-nav-zone="history-list"
+                className="divide-y divide-zinc-800/70"
+              >
                 {filteredSessions.map((session) => (
                   <tr
                     key={session.id}
+                    tabIndex={0}
+                    data-nav-item="true"
                     onClick={() => {
                       setExportStatus(null);
                       setConfirmDeleteId(null);
                       setSelectedSessionId(session.id);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setExportStatus(null);
+                        setConfirmDeleteId(null);
+                        setSelectedSessionId(session.id);
+                      }
                     }}
                     className="cursor-pointer transition hover:bg-zinc-800/40"
                   >

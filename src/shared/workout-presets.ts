@@ -72,7 +72,7 @@ const SPRINT_GRADE_PARAM: PresetParamDef = {
     max: 20,
     step: 0.5,
     unit: "%",
-    placeholder: "Eigene %",
+    placeholder: "Eigene",
   },
 };
 

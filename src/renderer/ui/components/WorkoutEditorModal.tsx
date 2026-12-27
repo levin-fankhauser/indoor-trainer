@@ -300,7 +300,7 @@ export function WorkoutEditorModal({
     >
       <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-3.5">
           <div>
             <h2 className="text-lg font-semibold text-white">
               {initialDraft.isNew ? "Neues Workout erstellen" : "Workout bearbeiten"}
@@ -323,7 +323,7 @@ export function WorkoutEditorModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
           {error ? (
             <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs text-rose-200">
               {error}
@@ -393,12 +393,12 @@ export function WorkoutEditorModal({
           </div>
 
           {/* Live profile chart preview */}
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-2.5">
             {blocks.length > 0 ? (
               <WorkoutProfileChart
                 definition={previewDefinition}
                 ftpWatts={ftpWatts}
-                height={120}
+                height={96}
               />
             ) : (
               <div className="flex h-24 items-center justify-center text-xs text-zinc-500">
@@ -453,7 +453,7 @@ export function WorkoutEditorModal({
             </div>
 
             {genOpen ? (
-              <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs">
+              <div className="space-y-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <label>
                     <div className="mb-1 text-[10px] uppercase text-zinc-400">
@@ -941,9 +941,10 @@ export function WorkoutEditorModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-zinc-800 px-6 py-4">
+        <div className="flex items-center justify-end gap-2 border-t border-zinc-800 px-6 py-3.5">
           <button
             type="button"
+            data-nav-cancel="true"
             onClick={onClose}
             className="rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
           >

@@ -578,7 +578,10 @@ export function WorkoutsView() {
       ) : null}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-2.5 lg:col-span-5">
+        <div
+          data-nav-zone="workout-list"
+          className="space-y-2.5 lg:col-span-5"
+        >
           {visibleCustom.map((workout) => {
             const isSelected = selectedId === workout.id;
             const durationSec = getTotalDurationSec(workout.definition);
@@ -590,6 +593,8 @@ export function WorkoutsView() {
               <button
                 key={workout.id}
                 type="button"
+                data-nav-item="true"
+                data-selected={isSelected ? "true" : "false"}
                 onClick={() => {
                   setSelectedId(workout.id);
                   setConfirmDeleteId(null);
@@ -640,6 +645,8 @@ export function WorkoutsView() {
               <button
                 key={template.id}
                 type="button"
+                data-nav-item="true"
+                data-selected={isSelected ? "true" : "false"}
                 onClick={() => {
                   setSelectedId(template.id);
                   setConfirmDeleteId(null);
@@ -697,7 +704,10 @@ export function WorkoutsView() {
 
         <div className="lg:col-span-7">
           {resolvedSelected ? (
-            <div className="sticky top-0 space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+            <div
+              data-nav-zone="workout-detail"
+              className="sticky top-0 space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -828,7 +838,7 @@ export function WorkoutsView() {
                         paramsByPreset[selectedTemplate.id]?.[param.key] ??
                         param.defaultValue;
                       return (
-                        <div key={param.key}>
+                        <div key={param.key} data-nav-param-group="true">
                           <div className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-400">
                             <span>{param.label}</span>
                             {param.key === "sprintGradeOverride" &&
@@ -847,6 +857,8 @@ export function WorkoutsView() {
                                 <button
                                   key={String(opt.value)}
                                   type="button"
+                                  data-nav-param-opt="true"
+                                  data-active={active ? "true" : "false"}
                                   onClick={() =>
                                     handleParamChange(
                                       selectedTemplate.id,
@@ -969,6 +981,7 @@ export function WorkoutsView() {
                 </div>
                 <button
                   type="button"
+                  data-nav-primary="true"
                   disabled={
                     !trainerReady ||
                     activeWorkoutStatus === "running" ||

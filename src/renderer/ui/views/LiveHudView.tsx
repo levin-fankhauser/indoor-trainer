@@ -320,11 +320,13 @@ export function LiveHudView() {
             </div>
             <div className="my-4 flex items-baseline gap-2">
               <span
-                className={`tabular-nums font-bold tracking-tight text-white ${
-                  hudCompact ? "text-7xl xl:text-8xl" : "text-6xl"
-                }`}
+                className={`tabular-nums ${
+                  value === "—"
+                    ? "font-light tracking-normal text-zinc-600"
+                    : "font-bold tracking-tight text-white"
+                } ${hudCompact ? "text-7xl xl:text-8xl" : "text-6xl"}`}
               >
-                {value}
+                {value === "—" ? "--" : value}
               </span>
               <span className="text-xl font-semibold text-zinc-500">{unit}</span>
             </div>

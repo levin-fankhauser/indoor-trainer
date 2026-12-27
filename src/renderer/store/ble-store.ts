@@ -151,6 +151,7 @@ interface BleState {
   setShifter: (shifter: VirtualShifterState) => void;
   setLastActionFeedback: (feedback: ActionFeedback | null) => void;
   toggleHudCompact: () => void;
+  setHudCompact: (compact: boolean) => void;
   setPauseOverlayOpen: (open: boolean) => void;
   incrementLapCount: () => void;
   setLearnTarget: (target: { context: MappingContext; action: AppAction } | null) => void;
@@ -285,6 +286,7 @@ export const useBleStore = create<BleState>((set) => ({
   setShifter: (shifter) => set({ shifter }),
   setLastActionFeedback: (feedback) => set({ lastActionFeedback: feedback }),
   toggleHudCompact: () => set((s) => ({ hudCompact: !s.hudCompact })),
+  setHudCompact: (compact) => set({ hudCompact: compact }),
   setPauseOverlayOpen: (open) => set({ pauseOverlayOpen: open }),
   incrementLapCount: () => set((s) => ({ lapCount: s.lapCount + 1 })),
   setLearnTarget: (target) => set({ learnTarget: target }),

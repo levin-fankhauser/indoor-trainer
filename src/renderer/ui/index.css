@@ -15,4 +15,27 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  [data-nav-focus="true"],
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  tr[tabindex]:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.85);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  [data-nav-zone="workout-list"] [data-nav-item="true"][data-nav-focus="true"],
+  [data-nav-zone="workout-list"] [data-nav-item="true"]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
 }

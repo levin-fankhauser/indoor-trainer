@@ -15,9 +15,11 @@ import type {
 } from "@shared/types";
 
 export type ActiveView = "hud" | "workouts" | "history" | "settings";
+export type NavZone = "sidebar" | "content";
 
 interface AppState {
   activeView: ActiveView;
+  navZone: NavZone;
   selectedHistorySessionId: string | null;
   loading: boolean;
   error: string | null;
@@ -30,6 +32,7 @@ interface AppState {
   ftpHistory: FtpHistoryRecord[];
 
   setActiveView: (view: ActiveView) => void;
+  setNavZone: (zone: NavZone) => void;
   setSelectedHistorySessionId: (id: string | null) => void;
   hydrate: () => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
@@ -54,6 +57,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   activeView: "hud",
+  navZone: "content",
   selectedHistorySessionId: null,
   loading: true,
   error: null,
@@ -66,6 +70,7 @@ export const useAppStore = create<AppState>((set) => ({
   ftpHistory: [],
 
   setActiveView: (view) => set({ activeView: view }),
+  setNavZone: (zone) => set({ navZone: zone }),
   setSelectedHistorySessionId: (id) => set({ selectedHistorySessionId: id }),
 
   hydrate: async () => {
