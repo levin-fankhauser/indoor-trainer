@@ -216,7 +216,7 @@ export function App() {
                 Radball Trainer
               </div>
               <div className="text-[11px] font-medium text-zinc-500">
-                Phase 3 · Workout-Engine &amp; HUD
+                Indoor Training · FTMS
               </div>
             </div>
           </div>

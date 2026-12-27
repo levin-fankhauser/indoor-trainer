@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Flame, History, Trophy, X, Zap } from "lucide-react";
+import { CheckCircle2, Download, Flame, History, Trophy, X, Zap } from "lucide-react";
 import { computeTrainingZones } from "@shared/training-zones";
 import { formatDuration } from "@shared/workout-presets";
 import { workoutController } from "../../engine/workout-controller";
@@ -9,7 +9,15 @@ import { useWorkoutStore } from "../../store/workout-store";
 export function SessionSummaryModal() {
   const completedSummary = useWorkoutStore((s) => s.completedSummary);
   const setActiveView = useAppStore((s) => s.setActiveView);
+  const setSelectedHistorySessionId = useAppStore(
+    (s) => s.setSelectedHistorySessionId,
+  );
   const [applying, setApplying] = useState(false);
+  const [exportingFit, setExportingFit] = useState(false);
+  const [exportMessage, setExportMessage] = useState<{
+    type: "ok" | "error";
+    text: string;
+  } | null>(null);
 
   if (!completedSummary) return null;
 
@@ -32,12 +40,40 @@ export function SessionSummaryModal() {
   };
 
   const handleClose = () => {
+    setExportMessage(null);
     workoutController.dismissCompletedModal();
   };
 
   const handleOpenHistory = () => {
+    setExportMessage(null);
+    setSelectedHistorySessionId(completedSummary.sessionId);
     workoutController.dismissCompletedModal();
     setActiveView("history");
+  };
+
+  const handleExportFit = async () => {
+    setExportingFit(true);
+    setExportMessage(null);
+    try {
+      const res = await window.exportApi.exportSessionFit(
+        completedSummary.sessionId,
+      );
+      if (res.saved) {
+        setExportMessage({
+          type: "ok",
+          text: ".fit-Datei gespeichert.",
+        });
+      } else if (res.error) {
+        setExportMessage({ type: "error", text: res.error });
+      }
+    } catch (err) {
+      setExportMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setExportingFit(false);
+    }
   };
 
   return (
@@ -282,22 +318,46 @@ export function SessionSummaryModal() {
           ) : null}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-zinc-800 px-6 py-4">
-          <button
-            type="button"
-            onClick={handleOpenHistory}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
-          >
-            <History className="h-3.5 w-3.5" />
-            <span>Zur Historie</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
-          >
-            Schliessen
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-6 py-4">
+          <div className="min-w-0 flex-1 text-xs">
+            {exportMessage ? (
+              <span
+                className={
+                  exportMessage.type === "ok"
+                    ? "text-emerald-300"
+                    : "text-rose-300"
+                }
+              >
+                {exportMessage.text}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={exportingFit}
+              onClick={() => void handleExportFit()}
+              className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{exportingFit ? "Exportiert…" : ".fit exportieren"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenHistory}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+            >
+              <History className="h-3.5 w-3.5" />
+              <span>Zur Historie</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+            >
+              Schliessen
+            </button>
+          </div>
         </div>
       </div>
     </div>

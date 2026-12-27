@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { BleBridgeApi, BleDeviceInfo, DbApi } from "@shared/types";
+import type { BleBridgeApi, BleDeviceInfo, DbApi, ExportApi } from "@shared/types";
 
 // Keep channel literals inline so preload runs cleanly with sandbox: true.
 const bleBridge: BleBridgeApi = {
@@ -63,5 +63,15 @@ const dbApi: DbApi = {
   },
 };
 
+const exportApi: ExportApi = {
+  exportSessionFit: (sessionId) => ipcRenderer.invoke("export:session-fit", sessionId),
+  openWorkoutFile: () => ipcRenderer.invoke("workout:open-file"),
+  saveWorkoutJson: (suggestedFileName, jsonContent) =>
+    ipcRenderer.invoke("workout:save-json", suggestedFileName, jsonContent),
+  saveWorkoutZwo: (suggestedFileName, zwoContent) =>
+    ipcRenderer.invoke("workout:save-zwo", suggestedFileName, zwoContent),
+};
+
 contextBridge.exposeInMainWorld("bleBridge", bleBridge);
 contextBridge.exposeInMainWorld("dbApi", dbApi);
+contextBridge.exposeInMainWorld("exportApi", exportApi);

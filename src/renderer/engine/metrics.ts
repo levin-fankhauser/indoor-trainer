@@ -1,10 +1,29 @@
+import { computeTrainingZones, getZoneForPower } from "@shared/training-zones";
 import type {
   FinishSessionInput,
+  SessionRecord,
   SessionSampleInput,
+  SessionSampleRecord,
   SessionSprintMetric,
   SessionSummary,
   WorkoutDefinition,
 } from "@shared/types";
+
+export interface PdcBestEntry {
+  watts: number;
+  sessionId: string;
+  sessionTitle: string;
+  startedAt: number;
+}
+
+export interface ZoneDistributionEntry {
+  zone: number;
+  shortLabel: string;
+  name: string;
+  barColor: string;
+  seconds: number;
+  pct: number;
+}
 
 export const PDC_WINDOWS_SEC = [
   1, 5, 10, 15, 30, 60, 120, 180, 240, 300, 420, 1200,
@@ -240,4 +259,100 @@ export function computeSessionMetrics(
     fatigueIndexPct,
     summary,
   };
+}
+
+export function computeBestPdcAcrossSessions(
+  sessions: SessionRecord[],
+  sinceTimestampMs?: number,
+): Record<string, PdcBestEntry> {
+  const best: Record<string, PdcBestEntry> = {};
+
+  for (const session of sessions) {
+    if (sinceTimestampMs !== undefined && session.startedAt < sinceTimestampMs) {
+      continue;
+    }
+
+    const pdc = session.summary?.pdcWatts;
+    for (const w of PDC_WINDOWS_SEC) {
+      const key = String(w);
+      let watts: number | null = null;
+      if (pdc && typeof pdc[key] === "number" && Number.isFinite(pdc[key])) {
+        watts = Math.round(pdc[key]);
+      } else if (w === 1 && session.maxPower1s !== null) {
+        watts = Math.round(session.maxPower1s);
+      } else if (w === 5 && session.maxPower5s !== null) {
+        watts = Math.round(session.maxPower5s);
+      } else if (w === 10 && session.maxPower10s !== null) {
+        watts = Math.round(session.maxPower10s);
+      }
+
+      if (watts === null || watts <= 0) continue;
+
+      const existing = best[key];
+      if (!existing || watts > existing.watts) {
+        best[key] = {
+          watts,
+          sessionId: session.id,
+          sessionTitle: session.title,
+          startedAt: session.startedAt,
+        };
+      }
+    }
+  }
+
+  return best;
+}
+
+export function computeNormalizedPower(powerSamples: number[]): number | null {
+  if (powerSamples.length < 30) return null;
+
+  const prefix = new Float64Array(powerSamples.length + 1);
+  for (let i = 0; i < powerSamples.length; i++) {
+    const val = powerSamples[i];
+    prefix[i + 1] = prefix[i] + (Number.isFinite(val) && val >= 0 ? val : 0);
+  }
+
+  let sumFourth = 0;
+  let count = 0;
+  for (let i = 30; i <= powerSamples.length; i++) {
+    const avg30 = (prefix[i] - prefix[i - 30]) / 30;
+    sumFourth += avg30 ** 4;
+    count++;
+  }
+
+  if (count === 0) return null;
+  return Math.round((sumFourth / count) ** 0.25);
+}
+
+export function computeZoneDistribution(
+  samples: SessionSampleRecord[],
+  ftpWatts: number,
+): ZoneDistributionEntry[] {
+  const safeFtp = Math.max(50, Math.round(ftpWatts));
+  const zones = computeTrainingZones(safeFtp);
+  const counts = new Map<number, number>();
+  for (const z of zones) {
+    counts.set(z.zone, 0);
+  }
+
+  let totalValid = 0;
+  for (const sample of samples) {
+    if (sample.powerW === null || !Number.isFinite(sample.powerW)) continue;
+    const z = getZoneForPower(Math.max(0, sample.powerW), safeFtp);
+    counts.set(z.zone, (counts.get(z.zone) ?? 0) + 1);
+    totalValid++;
+  }
+
+  return zones.map((z) => {
+    const seconds = counts.get(z.zone) ?? 0;
+    const pct = totalValid > 0 ? Math.round((seconds / totalValid) * 1000) / 10 : 0;
+    return {
+      zone: z.zone,
+      shortLabel: z.shortLabel,
+      name: z.name,
+      barColor: z.barColor,
+      seconds,
+      pct,
+    };
+  });
 }

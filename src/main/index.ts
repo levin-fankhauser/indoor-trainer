@@ -3,6 +3,7 @@ import { app, BrowserWindow, ipcMain, session } from "electron";
 import { IPC_CHANNELS } from "@shared/ipc-channels";
 import { closeDatabase, initDatabase } from "./db/client";
 import { registerDbIpcHandlers } from "./ipc";
+import { registerExportIpcHandlers } from "./ipc/export-ipc";
 
 let pendingBluetoothCallback: ((deviceId: string) => void) | null = null;
 
@@ -106,6 +107,7 @@ app.whenReady().then(() => {
   setupContentSecurityPolicy();
   registerBleBridgeIpc();
   registerDbIpcHandlers();
+  registerExportIpcHandlers();
 
   createWindow();
 

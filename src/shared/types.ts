@@ -101,7 +101,7 @@ export type WorkoutCategory =
   | "diagnostic"
   | "custom";
 
-export type WorkoutSource = "builtin" | "custom" | "zwo" | "json";
+export type WorkoutSource = "builtin" | "custom" | "zwo" | "mrc" | "erg" | "json";
 
 export interface WorkoutBlock {
   id: string;
@@ -318,4 +318,39 @@ export interface DbApi {
     latest: () => Promise<FtpHistoryRecord | null>;
     add: (input: AddFtpEntryInput) => Promise<FtpHistoryRecord>;
   };
+}
+
+export interface ExportFitResult {
+  saved: boolean;
+  filePath?: string;
+  cancelled?: boolean;
+  error?: string;
+}
+
+export interface ImportWorkoutFileResult {
+  cancelled?: boolean;
+  fileName?: string;
+  extension?: string;
+  content?: string;
+  error?: string;
+}
+
+export interface ExportWorkoutJsonResult {
+  saved: boolean;
+  filePath?: string;
+  cancelled?: boolean;
+  error?: string;
+}
+
+export interface ExportApi {
+  exportSessionFit: (sessionId: string) => Promise<ExportFitResult>;
+  openWorkoutFile: () => Promise<ImportWorkoutFileResult>;
+  saveWorkoutJson: (
+    suggestedFileName: string,
+    jsonContent: string,
+  ) => Promise<ExportWorkoutJsonResult>;
+  saveWorkoutZwo: (
+    suggestedFileName: string,
+    zwoContent: string,
+  ) => Promise<ExportWorkoutJsonResult>;
 }

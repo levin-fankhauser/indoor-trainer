@@ -581,22 +581,31 @@ export function SettingsView() {
                     ))
                   )}
 
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      const val = e.target.value as RideInputId;
-                      if (val) void handleAddInput(action, val);
-                    }}
-                    aria-label={`Eingang manuell hinzufügen für ${ACTION_LABELS[action]}`}
-                    className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-300 focus:border-amber-500 focus:outline-none"
-                  >
-                    <option value="">+ Manuell</option>
-                    {availableInputs.map((id) => (
-                      <option key={id} value={id}>
-                        {INPUT_LABELS[id]}
+                  <div className="relative">
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const val = e.target.value as RideInputId;
+                        if (val) void handleAddInput(action, val);
+                      }}
+                      aria-label={`Eingang manuell hinzufügen für ${ACTION_LABELS[action]}`}
+                      className="appearance-none rounded-md border border-zinc-700 bg-zinc-950 pl-2.5 pr-7 py-1 text-xs text-zinc-300 focus:border-amber-500 focus:outline-none"
+                    >
+                      <option value="" className="bg-zinc-900 text-zinc-100">
+                        + Manuell
                       </option>
-                    ))}
-                  </select>
+                      {availableInputs.map((id) => (
+                        <option
+                          key={id}
+                          value={id}
+                          className="bg-zinc-900 text-zinc-100"
+                        >
+                          {INPUT_LABELS[id]}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                  </div>
 
                   <button
                     type="button"

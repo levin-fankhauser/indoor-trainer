@@ -19,6 +19,7 @@
     "postinstall": "node ./node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3"
   },
   "dependencies": {
+    "@garmin/fitsdk": "^21.223.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^1.0.0-rc.6",
     "lucide-react": "^1.96.0",

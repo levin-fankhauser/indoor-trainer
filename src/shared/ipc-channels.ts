@@ -34,4 +34,9 @@ export const IPC_CHANNELS = {
   FTP_LIST: "db:ftp:list",
   FTP_LATEST: "db:ftp:latest",
   FTP_ADD: "db:ftp:add",
+
+  EXPORT_SESSION_FIT: "export:session-fit",
+  WORKOUT_OPEN_FILE: "workout:open-file",
+  WORKOUT_SAVE_JSON: "workout:save-json",
+  WORKOUT_SAVE_ZWO: "workout:save-zwo",
 } as const;

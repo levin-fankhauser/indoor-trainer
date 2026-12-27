@@ -10,6 +10,7 @@ import type {
   MappingContext,
   RideInputId,
   SessionRecord,
+  UpsertWorkoutInput,
   WorkoutRecord,
 } from "@shared/types";
 
@@ -17,6 +18,7 @@ export type ActiveView = "hud" | "workouts" | "history" | "settings";
 
 interface AppState {
   activeView: ActiveView;
+  selectedHistorySessionId: string | null;
   loading: boolean;
   error: string | null;
   dbInfo: DbInfo | null;
@@ -28,6 +30,7 @@ interface AppState {
   ftpHistory: FtpHistoryRecord[];
 
   setActiveView: (view: ActiveView) => void;
+  setSelectedHistorySessionId: (id: string | null) => void;
   hydrate: () => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
   replaceActionMappings: (
@@ -37,6 +40,9 @@ interface AppState {
   ) => Promise<void>;
   resetMappings: (context?: MappingContext) => Promise<void>;
   upsertGearProfile: (profile: GearProfile) => Promise<void>;
+  upsertWorkout: (input: UpsertWorkoutInput) => Promise<WorkoutRecord>;
+  deleteWorkout: (id: string) => Promise<void>;
+  deleteSession: (id: string) => Promise<void>;
   refreshSessions: () => Promise<void>;
   refreshWorkouts: () => Promise<void>;
   addFtpEntry: (
@@ -48,6 +54,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   activeView: "hud",
+  selectedHistorySessionId: null,
   loading: true,
   error: null,
   dbInfo: null,
@@ -59,6 +66,7 @@ export const useAppStore = create<AppState>((set) => ({
   ftpHistory: [],
 
   setActiveView: (view) => set({ activeView: view }),
+  setSelectedHistorySessionId: (id) => set({ selectedHistorySessionId: id }),
 
   hydrate: async () => {
     set({ loading: true, error: null });
@@ -130,6 +138,48 @@ export const useAppStore = create<AppState>((set) => ({
       await window.dbApi.gearProfiles.upsert(profile);
       const gearProfiles = await window.dbApi.gearProfiles.list();
       set({ gearProfiles, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
+  upsertWorkout: async (input) => {
+    try {
+      const saved = await window.dbApi.workouts.upsert(input);
+      const workouts = await window.dbApi.workouts.list();
+      set({ workouts, error: null });
+      return saved;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
+  deleteWorkout: async (id) => {
+    try {
+      await window.dbApi.workouts.remove(id);
+      const workouts = await window.dbApi.workouts.list();
+      set({ workouts, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
+  deleteSession: async (id) => {
+    try {
+      await window.dbApi.sessions.remove(id);
+      const sessions = await window.dbApi.sessions.list();
+      set((s) => ({
+        sessions,
+        selectedHistorySessionId:
+          s.selectedHistorySessionId === id ? null : s.selectedHistorySessionId,
+        error: null,
+      }));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       set({ error: message });
