@@ -9,9 +9,9 @@ import type {
 export const DEFAULT_GEAR_PROFILE: GearProfile = {
   id: "radball-default",
   name: "Radball Standard (14 Gänge)",
-  grades: [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.5, 7.0, 8.5, 10.0, 11.5, 13.0, 14.5],
+  grades: [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.5],
   recoveryGearIndex: 2,
-  sprintGearIndex: 11,
+  sprintGearIndex: 9,
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {

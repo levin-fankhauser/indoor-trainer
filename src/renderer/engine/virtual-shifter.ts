@@ -22,6 +22,7 @@ export class VirtualShifter {
   private profile: GearProfile;
   private mode: ShifterMode = "slope";
   private gearIndex: number;
+  private customGradePercent: number | null = null;
   private sprintMacroActive = false;
   private ergTargetWatts: number;
 
@@ -45,6 +46,7 @@ export class VirtualShifter {
 
   shiftUp(): VirtualShifterState {
     this.mode = "slope";
+    this.customGradePercent = null;
     this.gearIndex = this.clampGearIndex(this.gearIndex + 1);
     this.sprintMacroActive =
       this.gearIndex === this.clampGearIndex(this.profile.sprintGearIndex);
@@ -53,6 +55,7 @@ export class VirtualShifter {
 
   shiftDown(): VirtualShifterState {
     this.mode = "slope";
+    this.customGradePercent = null;
     this.gearIndex = this.clampGearIndex(this.gearIndex - 1);
     this.sprintMacroActive =
       this.gearIndex === this.clampGearIndex(this.profile.sprintGearIndex);
@@ -61,14 +64,35 @@ export class VirtualShifter {
 
   setGearIndex(index: number): VirtualShifterState {
     this.mode = "slope";
+    this.customGradePercent = null;
     this.gearIndex = this.clampGearIndex(index);
     this.sprintMacroActive =
       this.gearIndex === this.clampGearIndex(this.profile.sprintGearIndex);
     return this.getState();
   }
 
+  setSlopeGrade(gradePercent: number, sprintActive?: boolean): VirtualShifterState {
+    this.mode = "slope";
+    const safeGrade = Math.round(gradePercent * 10) / 10;
+    const matchIndex = this.profile.grades.findIndex(
+      (g) => Math.abs(g - safeGrade) < 0.05,
+    );
+    if (matchIndex >= 0) {
+      this.gearIndex = matchIndex;
+      this.customGradePercent = null;
+    } else {
+      this.customGradePercent = safeGrade;
+    }
+    this.sprintMacroActive =
+      sprintActive !== undefined
+        ? sprintActive
+        : this.gearIndex === this.clampGearIndex(this.profile.sprintGearIndex);
+    return this.getState();
+  }
+
   toggleSprintMacro(): VirtualShifterState {
     this.mode = "slope";
+    this.customGradePercent = null;
     if (!this.sprintMacroActive) {
       this.gearIndex = this.clampGearIndex(this.profile.sprintGearIndex);
       this.sprintMacroActive = true;
@@ -112,7 +136,8 @@ export class VirtualShifter {
       profile: this.profile,
       mode: this.mode,
       gearIndex: this.gearIndex,
-      gradePercent: this.profile.grades[this.gearIndex] ?? 0,
+      gradePercent:
+        this.customGradePercent ?? this.profile.grades[this.gearIndex] ?? 0,
       sprintMacroActive: this.sprintMacroActive,
       ergTargetWatts: this.ergTargetWatts,
     };

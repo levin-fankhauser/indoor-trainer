@@ -10,14 +10,19 @@ import {
   HeartPulse,
   History,
   Play,
+  Save,
   Settings,
+  Trash2,
 } from "lucide-react";
 import type { MenuAction } from "@shared/types";
 import { deviceManager } from "../ble/device-manager";
 import type { BleConnectionState } from "../ble/ftms-client";
+import { workoutController } from "../engine/workout-controller";
 import { useAppStore, type ActiveView } from "../store/app-store";
 import { useBleStore } from "../store/ble-store";
+import { useWorkoutStore } from "../store/workout-store";
 import { BleDevicePickerModal } from "./components/BleDevicePickerModal";
+import { SessionSummaryModal } from "./components/SessionSummaryModal";
 import { HistoryView } from "./views/HistoryView";
 import { LiveHudView } from "./views/LiveHudView";
 import { SettingsView } from "./views/SettingsView";
@@ -59,13 +64,25 @@ export function App() {
   const pauseOverlayOpen = useBleStore((s) => s.pauseOverlayOpen);
   const setPauseOverlayOpen = useBleStore((s) => s.setPauseOverlayOpen);
   const lastActionFeedback = useBleStore((s) => s.lastActionFeedback);
+  const hudCompact = useBleStore((s) => s.hudCompact);
+
+  const workoutStatus = useWorkoutStore((s) => s.status);
+  const completedSummary = useWorkoutStore((s) => s.completedSummary);
+  const trainerDisconnectedDuringWorkout = useWorkoutStore(
+    (s) => s.trainerDisconnectedDuringWorkout,
+  );
+  const isWorkoutActive =
+    workoutStatus === "running" || workoutStatus === "paused";
+  const hideSidebar = activeView === "hud" && hudCompact;
 
   const [pauseMenuIndex, setPauseMenuIndex] = useState(0);
 
   useEffect(() => {
     void hydrate();
     deviceManager.init();
+    workoutController.init();
     return () => {
+      workoutController.dispose();
       deviceManager.dispose();
     };
   }, [hydrate]);
@@ -73,6 +90,7 @@ export function App() {
   useEffect(() => {
     if (loading) return;
     deviceManager.syncSettings(settings, gearProfiles, mappings);
+    workoutController.syncConfig();
   }, [loading, settings, gearProfiles, mappings]);
 
   useEffect(() => {
@@ -80,11 +98,12 @@ export function App() {
       activeView === "hud" &&
       !pauseOverlayOpen &&
       !pickerVisible &&
-      !learnTarget
+      !learnTarget &&
+      !completedSummary
         ? "ride"
         : "menu";
     deviceManager.setInputContext(context);
-  }, [activeView, pauseOverlayOpen, pickerVisible, learnTarget]);
+  }, [activeView, pauseOverlayOpen, pickerVisible, learnTarget, completedSummary]);
 
   useEffect(() => {
     const handler = (action: MenuAction) => {
@@ -97,9 +116,21 @@ export function App() {
         return;
       }
 
+      if (useWorkoutStore.getState().completedSummary) {
+        if (action === "MENU_BACK") {
+          workoutController.dismissCompletedModal();
+        }
+        return;
+      }
+
       if (ble.pauseOverlayOpen) {
+        const active = workoutController.isWorkoutActive();
         if (action === "PAUSE_RESUME" || action === "MENU_BACK") {
-          ble.setPauseOverlayOpen(false);
+          if (active) {
+            workoutController.resume();
+          } else {
+            ble.setPauseOverlayOpen(false);
+          }
           return;
         }
         if (action === "MENU_UP" || action === "MENU_SCROLL_UP") {
@@ -111,7 +142,15 @@ export function App() {
           return;
         }
         if (action === "MENU_SELECT") {
-          if (pauseMenuIndex === 0) {
+          if (active) {
+            if (pauseMenuIndex === 0) {
+              workoutController.resume();
+            } else if (pauseMenuIndex === 1) {
+              workoutController.finishAndSave();
+            } else {
+              void workoutController.discard();
+            }
+          } else if (pauseMenuIndex === 0) {
             ble.setPauseOverlayOpen(false);
           } else if (pauseMenuIndex === 1) {
             ble.setPauseOverlayOpen(false);
@@ -166,57 +205,59 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-zinc-950 text-zinc-100">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-950">
-        <div className="flex items-center gap-3 border-b border-zinc-800/80 px-5 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
-            <Gauge className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold tracking-tight text-white">
-              Radball Trainer
+      {!hideSidebar ? (
+        <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-950">
+          <div className="flex items-center gap-3 border-b border-zinc-800/80 px-5 py-5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
+              <Gauge className="h-5 w-5" />
             </div>
-            <div className="text-[11px] font-medium text-zinc-500">
-              Phase 2 · Hardware &amp; Mapping
+            <div>
+              <div className="text-sm font-semibold tracking-tight text-white">
+                Radball Trainer
+              </div>
+              <div className="text-[11px] font-medium text-zinc-500">
+                Phase 3 · Workout-Engine &amp; HUD
+              </div>
             </div>
           </div>
-        </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const isActive = activeView === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveView(id)}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                  isActive
-                    ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
+          <nav className="flex-1 space-y-1 p-3">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+              const isActive = activeView === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveView(id)}
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
+                      : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-        <div className="border-t border-zinc-800/80 px-4 py-3 text-xs text-zinc-500">
-          <div className="flex items-center justify-between">
-            <span>Aktive FTP</span>
-            <span className="tabular-nums font-semibold text-zinc-200">
-              {settings ? `${settings.ftpWatts} W` : "—"}
-            </span>
+          <div className="border-t border-zinc-800/80 px-4 py-3 text-xs text-zinc-500">
+            <div className="flex items-center justify-between">
+              <span>Aktive FTP</span>
+              <span className="tabular-nums font-semibold text-zinc-200">
+                {settings ? `${settings.ftpWatts} W` : "—"}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center justify-between">
+              <span>Pre-Switch</span>
+              <span className="tabular-nums text-zinc-300">
+                {settings ? `${settings.preSwitchSec.toFixed(1)} s` : "—"}
+              </span>
+            </div>
           </div>
-          <div className="mt-1 flex items-center justify-between">
-            <span>Pre-Switch</span>
-            <span className="tabular-nums text-zinc-300">
-              {settings ? `${settings.preSwitchSec.toFixed(1)} s` : "—"}
-            </span>
-          </div>
-        </div>
-      </aside>
+        </aside>
+      ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-950/90 px-6">
@@ -344,6 +385,25 @@ export function App() {
           </div>
         ) : null}
 
+        {trainerDisconnectedDuringWorkout && isWorkoutActive ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-500/50 bg-red-950/60 px-6 py-2.5 text-xs text-red-100">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+              <span>
+                Smart-Trainer getrennt — Workout wurde automatisch pausiert. Verbinde
+                den Trainer neu und setze fort.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => deviceManager.connectTrainer()}
+              className="rounded-lg bg-red-500 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-400"
+            >
+              Neu verbinden
+            </button>
+          </div>
+        ) : null}
+
         <main className="flex-1 overflow-y-auto p-6">
           {error ? (
             <div className="mb-5 rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-200">
@@ -368,6 +428,7 @@ export function App() {
       </div>
 
       <BleDevicePickerModal />
+      <SessionSummaryModal />
 
       {pauseOverlayOpen ? (
         <div
@@ -382,29 +443,54 @@ export function App() {
               fortsetzen.
             </p>
             <div className="mt-5 space-y-2">
-              {[
-                {
-                  label: "Fortsetzen",
-                  icon: Play,
-                  onSelect: () => setPauseOverlayOpen(false),
-                },
-                {
-                  label: "Zu den Einstellungen",
-                  icon: Settings,
-                  onSelect: () => {
-                    setPauseOverlayOpen(false);
-                    setActiveView("settings");
-                  },
-                },
-                {
-                  label: "Zu den Workouts",
-                  icon: Dumbbell,
-                  onSelect: () => {
-                    setPauseOverlayOpen(false);
-                    setActiveView("workouts");
-                  },
-                },
-              ].map((item, idx) => {
+              {(isWorkoutActive
+                ? [
+                    {
+                      label: "Fortsetzen",
+                      icon: Play,
+                      onSelect: () => workoutController.resume(),
+                      danger: false,
+                    },
+                    {
+                      label: "Beenden & Speichern",
+                      icon: Save,
+                      onSelect: () => workoutController.finishAndSave(),
+                      danger: false,
+                    },
+                    {
+                      label: "Verwerfen",
+                      icon: Trash2,
+                      onSelect: () => void workoutController.discard(),
+                      danger: true,
+                    },
+                  ]
+                : [
+                    {
+                      label: "Fortsetzen",
+                      icon: Play,
+                      onSelect: () => setPauseOverlayOpen(false),
+                      danger: false,
+                    },
+                    {
+                      label: "Zu den Einstellungen",
+                      icon: Settings,
+                      onSelect: () => {
+                        setPauseOverlayOpen(false);
+                        setActiveView("settings");
+                      },
+                      danger: false,
+                    },
+                    {
+                      label: "Zu den Workouts",
+                      icon: Dumbbell,
+                      onSelect: () => {
+                        setPauseOverlayOpen(false);
+                        setActiveView("workouts");
+                      },
+                      danger: false,
+                    },
+                  ]
+              ).map((item, idx) => {
                 const Icon = item.icon;
                 const focused = pauseMenuIndex === idx;
                 return (
@@ -415,8 +501,12 @@ export function App() {
                     onMouseEnter={() => setPauseMenuIndex(idx)}
                     className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium transition ${
                       focused
-                        ? "border-amber-500 bg-amber-500/20 text-amber-200"
-                        : "border-zinc-800 bg-zinc-950/60 text-zinc-200 hover:border-zinc-600"
+                        ? item.danger
+                          ? "border-red-500 bg-red-500/20 text-red-200"
+                          : "border-amber-500 bg-amber-500/20 text-amber-200"
+                        : item.danger
+                          ? "border-zinc-800 bg-zinc-950/60 text-red-300 hover:border-red-500/50"
+                          : "border-zinc-800 bg-zinc-950/60 text-zinc-200 hover:border-zinc-600"
                     }`}
                   >
                     <Icon className="h-4 w-4" />

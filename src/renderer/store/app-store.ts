@@ -37,7 +37,13 @@ interface AppState {
   ) => Promise<void>;
   resetMappings: (context?: MappingContext) => Promise<void>;
   upsertGearProfile: (profile: GearProfile) => Promise<void>;
-  addFtpEntry: (ftpWatts: number, source: FtpSource) => Promise<void>;
+  refreshSessions: () => Promise<void>;
+  refreshWorkouts: () => Promise<void>;
+  addFtpEntry: (
+    ftpWatts: number,
+    source: FtpSource,
+    sessionId?: string | null,
+  ) => Promise<void>;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -131,11 +137,32 @@ export const useAppStore = create<AppState>((set) => ({
     }
   },
 
-  addFtpEntry: async (ftpWatts, source) => {
+  refreshSessions: async () => {
+    try {
+      const sessions = await window.dbApi.sessions.list();
+      set({ sessions, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+    }
+  },
+
+  refreshWorkouts: async () => {
+    try {
+      const workouts = await window.dbApi.workouts.list();
+      set({ workouts, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+    }
+  },
+
+  addFtpEntry: async (ftpWatts, source, sessionId = null) => {
     try {
       await window.dbApi.ftp.add({
         ftpWatts,
         source,
+        sessionId,
         updateSettings: true,
       });
       const [ftpHistory, settings] = await Promise.all([

@@ -1,4 +1,5 @@
 import { History, TrendingUp } from "lucide-react";
+import { formatDuration } from "@shared/workout-presets";
 import { useAppStore } from "../../store/app-store";
 
 export function HistoryView() {
@@ -63,28 +64,69 @@ export function HistoryView() {
 
         {sessions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-800 py-10 text-center text-sm text-zinc-500">
-            Noch keine Sessions aufgezeichnet. Die Session-Aufzeichnung im 1-Hz-Raster
-            wird in Phase 3 aktiviert.
+            Noch keine Sessions aufgezeichnet. Starte ein Workout unter{" "}
+            <strong className="text-zinc-300">Workouts</strong>, um eine Einheit im
+            1-Hz-Raster aufzuzeichnen.
           </div>
         ) : (
-          <div className="space-y-2">
-            {sessions.map((session) => (
-              <div
-                key={session.id}
-                className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-3"
-              >
-                <div>
-                  <div className="font-medium text-zinc-100">{session.title}</div>
-                  <div className="text-xs text-zinc-500">
-                    {new Date(session.startedAt).toLocaleString("de-CH")} ·{" "}
-                    {Math.round(session.durationSec / 60)} min
-                  </div>
-                </div>
-                <div className="tabular-nums text-sm font-semibold text-zinc-200">
-                  {session.avgPower !== null ? `${Math.round(session.avgPower)} W Ø` : "—"}
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                <tr>
+                  <th className="py-2 pr-4">Einheit</th>
+                  <th className="py-2 pr-3 text-right">Dauer</th>
+                  <th className="py-2 pr-3 text-right">Ø W</th>
+                  <th className="py-2 pr-3 text-right">Peak 1/5/10 s</th>
+                  <th className="py-2 pr-3 text-right">Ø HR</th>
+                  <th className="py-2 text-right">Fatigue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/70">
+                {sessions.map((session) => (
+                  <tr key={session.id}>
+                    <td className="py-2.5 pr-4">
+                      <div className="font-medium text-zinc-100">
+                        {session.title}
+                      </div>
+                      <div className="text-[11px] text-zinc-500">
+                        {new Date(session.startedAt).toLocaleString("de-CH")}
+                      </div>
+                    </td>
+                    <td className="tabular-nums py-2.5 pr-3 text-right text-zinc-300">
+                      {formatDuration(session.durationSec)}
+                    </td>
+                    <td className="tabular-nums py-2.5 pr-3 text-right font-semibold text-zinc-100">
+                      {session.avgPower !== null
+                        ? `${Math.round(session.avgPower)} W`
+                        : "—"}
+                    </td>
+                    <td className="tabular-nums py-2.5 pr-3 text-right text-amber-300">
+                      {session.maxPower1s !== null
+                        ? `${Math.round(session.maxPower1s)} / ${
+                            session.maxPower5s !== null
+                              ? Math.round(session.maxPower5s)
+                              : "—"
+                          } / ${
+                            session.maxPower10s !== null
+                              ? Math.round(session.maxPower10s)
+                              : "—"
+                          }`
+                        : "—"}
+                    </td>
+                    <td className="tabular-nums py-2.5 pr-3 text-right text-rose-300">
+                      {session.avgHr !== null
+                        ? `${Math.round(session.avgHr)} BPM`
+                        : "—"}
+                    </td>
+                    <td className="tabular-nums py-2.5 text-right text-zinc-300">
+                      {session.fatigueIndexPct !== null
+                        ? `${session.fatigueIndexPct.toFixed(1)} %`
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

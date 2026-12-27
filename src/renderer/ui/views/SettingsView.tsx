@@ -14,7 +14,11 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { ACTION_LABELS, INPUT_LABELS } from "@shared/default-mappings";
+import {
+  ACTION_LABELS,
+  DEFAULT_GEAR_PROFILE,
+  INPUT_LABELS,
+} from "@shared/default-mappings";
 import {
   ANALOG_LEVER_HYSTERESIS,
   ZWIFT_RIDE_BUTTONS,
@@ -196,6 +200,20 @@ export function SettingsView() {
       sprintGearIndex: Math.max(0, Math.min(maxIdx, draftSprintIdx)),
     });
     showToast("Gangprofil in SQLite gespeichert.");
+  };
+
+  const handleResetGearProfile = async () => {
+    const profileToSave = activeGearProfile
+      ? {
+          ...DEFAULT_GEAR_PROFILE,
+          id: activeGearProfile.id,
+        }
+      : DEFAULT_GEAR_PROFILE;
+    setDraftGrades(profileToSave.grades.map((g) => String(g)));
+    setDraftRecoveryIdx(profileToSave.recoveryGearIndex);
+    setDraftSprintIdx(profileToSave.sprintGearIndex);
+    await upsertGearProfile(profileToSave);
+    showToast("Standard-Gangprofil (42/14 Zwift Ride) geladen.");
   };
 
   const handleAddGear = () => {
@@ -615,6 +633,15 @@ export function SettingsView() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleResetGearProfile()}
+              className="flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-900"
+              title="Auf Standardprofil zurücksetzen (G3 = 0 %, G10 = +7 %)"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Standard</span>
+            </button>
             <button
               type="button"
               onClick={handleAddGear}

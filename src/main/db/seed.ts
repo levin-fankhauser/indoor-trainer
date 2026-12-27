@@ -4,8 +4,15 @@ import {
   DEFAULT_GEAR_PROFILE,
   DEFAULT_SETTINGS,
 } from "@shared/default-mappings";
+import { getDefaultBuiltinWorkouts } from "@shared/workout-presets";
 import type { AppDatabase } from "./client";
-import { controllerMappings, ftpHistory, gearProfiles, settings } from "./schema";
+import {
+  controllerMappings,
+  ftpHistory,
+  gearProfiles,
+  settings,
+  workouts,
+} from "./schema";
 
 export function seedDefaults(db: AppDatabase): void {
   const now = Date.now();
@@ -73,6 +80,21 @@ export function seedDefaults(db: AppDatabase): void {
         source: "manual",
         sessionId: null,
       })
+      .run();
+  }
+
+  for (const preset of getDefaultBuiltinWorkouts()) {
+    db.insert(workouts)
+      .values({
+        id: preset.id,
+        name: preset.name,
+        category: preset.category,
+        source: preset.source,
+        definitionJson: JSON.stringify(preset.definition),
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
       .run();
   }
 }

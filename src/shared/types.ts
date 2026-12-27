@@ -115,20 +115,32 @@ export interface WorkoutBlock {
   cadenceTargetRpm?: number;
   preSwitchGradePct?: number;
   cueText?: string;
+  isSprint?: boolean;
+  useSprintGear?: boolean;
+  reactiveAllowed?: boolean;
+  isFtpTestBlock?: boolean;
+  rampStepWatts?: number;
+  seriesIndex?: number;
+}
+
+export interface ReactiveCommandDef {
+  id: string;
+  label: string;
+  durationSec: number;
+  gradePct?: number;
+  useSprintGear?: boolean;
+  cadenceTargetRpm?: number;
+  cueText?: string;
 }
 
 export interface WorkoutDefinition {
   description?: string;
+  ftpTestType?: "20min" | "ramp";
   reactive?: {
     enabled: boolean;
     minIntervalSec: number;
     maxIntervalSec: number;
-    commands: Array<{
-      id: string;
-      label: string;
-      durationSec: number;
-      gradePct: number;
-    }>;
+    commands: ReactiveCommandDef[];
   };
   blocks: WorkoutBlock[];
 }
@@ -151,14 +163,24 @@ export interface UpsertWorkoutInput {
   definition: WorkoutDefinition;
 }
 
+export interface SessionSprintMetric {
+  index: number;
+  peakWatts: number;
+  timeToPeakSec: number | null;
+  durationSec: number;
+  label?: string;
+  startElapsedSec?: number;
+}
+
 export interface SessionSummary {
   pdcWatts?: Record<string, number>;
-  sprints?: Array<{
-    index: number;
-    peakWatts: number;
-    timeToPeakSec: number | null;
-    durationSec: number;
-  }>;
+  sprints?: SessionSprintMetric[];
+  laps?: Array<{ index: number; elapsedSec: number }>;
+  ftpEstimate?: {
+    watts: number;
+    source: "20min" | "ramp";
+    detail: string;
+  };
   notes?: string;
 }
 

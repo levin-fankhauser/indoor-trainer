@@ -13,6 +13,7 @@ import type {
   GearProfile,
   MappingContext,
   MenuAction,
+  RideAction,
   RideInputId,
 } from "@shared/types";
 import { useAppStore } from "../store/app-store";
@@ -46,6 +47,11 @@ export function resolveCanonicalDeviceId(
   return pickerDeviceId ?? webBluetoothDeviceId ?? null;
 }
 
+export interface WorkoutActionResult {
+  handled: boolean;
+  feedbackLabel?: string;
+}
+
 class DeviceManager {
   private initialized = false;
   private unsubscribeDeviceList: (() => void) | null = null;
@@ -61,6 +67,8 @@ class DeviceManager {
   private currentHrDeviceName: string | null = null;
 
   private menuHandler: ((action: MenuAction) => void) | null = null;
+  private workoutActionHandler: ((action: RideAction) => WorkoutActionResult) | null = null;
+  private trainerDisconnectHandler: (() => void) | null = null;
 
   private readonly inputMapper: InputMapper;
   private readonly shifter: VirtualShifter;
@@ -107,6 +115,7 @@ class DeviceManager {
             error: null,
           });
         } else {
+          const wasConnected = this.currentTrainerDeviceId !== null;
           this.currentTrainerDeviceId = null;
           this.currentTrainerDeviceName = null;
           ble.setTrainerSlot({
@@ -116,6 +125,9 @@ class DeviceManager {
             error: status.state === "error" ? status.message : null,
           });
           ble.resetTrainerMetrics();
+          if (wasConnected) {
+            this.trainerDisconnectHandler?.();
+          }
         }
       },
       onCapabilities: (capabilities) => {
@@ -627,6 +639,30 @@ class DeviceManager {
     this.sendPowerIfConnected(next.ergTargetWatts);
   }
 
+  applyWorkoutErg(watts: number): void {
+    const nextMode = this.shifter.setMode("erg");
+    useBleStore.getState().setShifter(nextMode);
+    const next = this.shifter.setErgWatts(watts);
+    useBleStore.getState().setShifter(next);
+    this.sendPowerIfConnected(next.ergTargetWatts);
+  }
+
+  applyWorkoutSlope(gradePercent: number, sprintActive?: boolean): void {
+    const next = this.shifter.setSlopeGrade(gradePercent, sprintActive);
+    useBleStore.getState().setShifter(next);
+    this.sendGradeIfConnected(next.gradePercent);
+  }
+
+  setWorkoutActionHandler(
+    handler: ((action: RideAction) => WorkoutActionResult) | null,
+  ): void {
+    this.workoutActionHandler = handler;
+  }
+
+  setTrainerDisconnectHandler(handler: (() => void) | null): void {
+    this.trainerDisconnectHandler = handler;
+  }
+
   // --- Learn Mode ---
 
   startLearn(context: MappingContext, action: AppAction): void {
@@ -834,7 +870,22 @@ class DeviceManager {
       return;
     }
 
-    // ride context
+    // ride context — let active workout controller intercept workout actions first
+    if (
+      event.action !== "TOGGLE_HUD_MODE" &&
+      event.action !== "TOGGLE_MUTE"
+    ) {
+      const result = this.workoutActionHandler?.(event.action as RideAction);
+      if (result?.handled) {
+        ble.setLastActionFeedback({
+          label: result.feedbackLabel ?? ACTION_LABELS[event.action],
+          inputLabel,
+          timestamp: Date.now(),
+        });
+        return;
+      }
+    }
+
     switch (event.action) {
       case "GEAR_UP":
         this.shiftUp();
@@ -871,7 +922,7 @@ class DeviceManager {
       case "SKIP_INTERVAL":
       case "PREV_INTERVAL":
         ble.setLastActionFeedback({
-          label: `${ACTION_LABELS[event.action]} (ab Phase 3)`,
+          label: `${ACTION_LABELS[event.action]} (kein aktives Workout)`,
           inputLabel,
           timestamp: Date.now(),
         });
@@ -925,3 +976,12 @@ class DeviceManager {
 }
 
 export const deviceManager = new DeviceManager();
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    deviceManager.dispose();
+    if (typeof window !== "undefined") {
+      window.location.reload();
+    }
+  });
+}
