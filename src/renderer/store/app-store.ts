@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type {
+  AppAction,
   AppSettings,
   ControllerMappingRecord,
   DbInfo,
@@ -7,6 +8,7 @@ import type {
   FtpSource,
   GearProfile,
   MappingContext,
+  RideInputId,
   SessionRecord,
   WorkoutRecord,
 } from "@shared/types";
@@ -28,7 +30,13 @@ interface AppState {
   setActiveView: (view: ActiveView) => void;
   hydrate: () => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
+  replaceActionMappings: (
+    context: MappingContext,
+    action: AppAction,
+    inputIds: RideInputId[],
+  ) => Promise<void>;
   resetMappings: (context?: MappingContext) => Promise<void>;
+  upsertGearProfile: (profile: GearProfile) => Promise<void>;
   addFtpEntry: (ftpWatts: number, source: FtpSource) => Promise<void>;
 }
 
@@ -87,11 +95,35 @@ export const useAppStore = create<AppState>((set) => ({
     }
   },
 
+  replaceActionMappings: async (context, action, inputIds) => {
+    try {
+      await window.dbApi.mappings.replaceAction(context, action, inputIds);
+      const allMappings = await window.dbApi.mappings.list();
+      set({ mappings: allMappings, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
   resetMappings: async (context) => {
     try {
       await window.dbApi.mappings.reset(context);
       const allMappings = await window.dbApi.mappings.list();
       set({ mappings: allMappings, error: null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({ error: message });
+      throw err;
+    }
+  },
+
+  upsertGearProfile: async (profile) => {
+    try {
+      await window.dbApi.gearProfiles.upsert(profile);
+      const gearProfiles = await window.dbApi.gearProfiles.list();
+      set({ gearProfiles, error: null });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       set({ error: message });
