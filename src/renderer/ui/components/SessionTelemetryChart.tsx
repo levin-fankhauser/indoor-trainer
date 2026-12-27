@@ -117,8 +117,8 @@ export function SessionTelemetryChart({
 
   if (points.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 text-xs text-zinc-500">
-        Für diese Einheit wurden keine 1-Hz-Samples gespeichert.
+      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-[#ededed]/[0.1] bg-[#0f0f10] text-xs text-[#85858b]">
+        Für diese Einheit wurden keine 1-Hz-Samples gespeichert
       </div>
     );
   }
@@ -126,7 +126,7 @@ export function SessionTelemetryChart({
   const viewW = 760;
   const padL = 48;
   const padR = 44;
-  const padT = 16;
+  const padT = 20;
   const padB = 28;
   const chartW = viewW - padL - padR;
   const chartH = height - padT - padB;
@@ -146,8 +146,14 @@ export function SessionTelemetryChart({
     padT + chartH * (1 - Math.min(powerMax, Math.max(0, w)) / powerMax);
 
   const hrValues = points.map((p) => p.hrBpm).filter((v): v is number => v !== null);
-  const hrMin = hrValues.length > 0 ? Math.max(40, Math.floor((Math.min(...hrValues) - 10) / 10) * 10) : 60;
-  const hrMax = hrValues.length > 0 ? Math.ceil((Math.max(...hrValues) + 10) / 10) * 10 : 200;
+  const hrMin =
+    hrValues.length > 0
+      ? Math.max(40, Math.floor((Math.min(...hrValues) - 10) / 10) * 10)
+      : 60;
+  const hrMax =
+    hrValues.length > 0
+      ? Math.ceil((Math.max(...hrValues) + 10) / 10) * 10
+      : 200;
   const yForHr = (bpm: number) =>
     padT + chartH * (1 - (bpm - hrMin) / Math.max(10, hrMax - hrMin));
 
@@ -164,7 +170,10 @@ export function SessionTelemetryChart({
   const yForTq = (nm: number) => padT + chartH * (1 - nm / tqMax);
 
   const powerPath = points
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${xForSec(p.elapsedSec).toFixed(1)} ${yForPower(p.powerW).toFixed(1)}`)
+    .map(
+      (p, i) =>
+        `${i === 0 ? "M" : "L"} ${xForSec(p.elapsedSec).toFixed(1)} ${yForPower(p.powerW).toFixed(1)}`,
+    )
     .join(" ");
   const powerArea = `${powerPath} L ${xForSec(points[points.length - 1].elapsedSec).toFixed(1)} ${(padT + chartH).toFixed(1)} L ${xForSec(points[0].elapsedSec).toFixed(1)} ${(padT + chartH).toFixed(1)} Z`;
 
@@ -213,25 +222,25 @@ export function SessionTelemetryChart({
   };
 
   return (
-    <div className="space-y-2.5">
-      {/* Toggle pills */}
+    <div className="space-y-3">
+      {/* Quiet series toggles */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-medium text-amber-200">
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[#ededed]/[0.14] bg-[#232325] px-2.5 font-medium text-[#ededed]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#eab308]" />
             Leistung (W)
           </span>
           {hasTarget ? (
             <button
               type="button"
               onClick={() => setShowTarget((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
                 showTarget
-                  ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                  : "border-zinc-800 bg-zinc-900/50 text-zinc-500 hover:text-zinc-300"
+                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
+                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
               }`}
             >
-              <span className="inline-block h-0.5 w-3 border-t-2 border-dashed border-sky-400" />
+              <span className="inline-block h-0.5 w-3 border-t border-dashed border-[#569cd6]" />
               ERG-Ziel
             </button>
           ) : null}
@@ -239,13 +248,13 @@ export function SessionTelemetryChart({
             <button
               type="button"
               onClick={() => setShowHr((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
                 showHr
-                  ? "border-rose-500/40 bg-rose-500/15 text-rose-200"
-                  : "border-zinc-800 bg-zinc-900/50 text-zinc-500 hover:text-zinc-300"
+                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
+                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-rose-400" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#e55b66]" />
               Herzfrequenz
             </button>
           ) : null}
@@ -253,13 +262,13 @@ export function SessionTelemetryChart({
             <button
               type="button"
               onClick={() => setShowCadence((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
                 showCadence
-                  ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
-                  : "border-zinc-800 bg-zinc-900/50 text-zinc-500 hover:text-zinc-300"
+                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
+                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-cyan-400" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#64b5c6]" />
               RPM
             </button>
           ) : null}
@@ -267,38 +276,31 @@ export function SessionTelemetryChart({
             <button
               type="button"
               onClick={() => setShowTorque((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
                 showTorque
-                  ? "border-orange-500/40 bg-orange-500/15 text-orange-200"
-                  : "border-zinc-800 bg-zinc-900/50 text-zinc-500 hover:text-zinc-300"
+                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
+                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-orange-400" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#e87d3e]" />
               Drehmoment (Nm)
             </button>
           ) : null}
         </div>
         {samples.length > MAX_POINTS ? (
-          <span className="text-[10px] text-zinc-500">
+          <span className="font-mono text-xs tabular-nums text-[#85858b]">
             {samples.length} Samples (Peaks erhalten)
           </span>
         ) : null}
       </div>
 
-      <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-2">
+      <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] p-3">
         <svg
           viewBox={`0 0 ${viewW} ${height}`}
           className="h-auto w-full cursor-crosshair select-none"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoverIdx(null)}
         >
-          <defs>
-            <linearGradient id="telPowerGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-
           {/* Sprint bands */}
           {sprints.map((sp) => {
             if (sp.startElapsedSec === undefined) return null;
@@ -311,7 +313,7 @@ export function SessionTelemetryChart({
                 y={padT}
                 width={Math.max(2, x2 - x1)}
                 height={chartH}
-                fill="rgba(239, 68, 68, 0.14)"
+                fill="rgba(229, 72, 77, 0.12)"
               />
             );
           })}
@@ -326,13 +328,13 @@ export function SessionTelemetryChart({
                   x2={viewW - padR}
                   y1={y}
                   y2={y}
-                  stroke="rgba(63, 63, 70, 0.4)"
+                  stroke="rgba(237, 237, 237, 0.06)"
                 />
                 <text
                   x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  className="fill-zinc-500 text-[10px] tabular-nums"
+                  className="fill-[#85858b] font-mono text-[11px] tabular-nums"
                 >
                   {t}
                 </text>
@@ -346,21 +348,21 @@ export function SessionTelemetryChart({
               <text
                 x={viewW - padR + 8}
                 y={yForHr(hrMax) + 4}
-                className="fill-rose-400/80 text-[10px] tabular-nums"
+                className="fill-[#e55b66]/80 font-mono text-[11px] tabular-nums"
               >
                 {hrMax}
               </text>
               <text
                 x={viewW - padR + 8}
                 y={yForHr(hrMin) + 3}
-                className="fill-rose-400/80 text-[10px] tabular-nums"
+                className="fill-[#e55b66]/80 font-mono text-[11px] tabular-nums"
               >
                 {hrMin}
               </text>
               <text
                 x={viewW - padR + 8}
-                y={padT - 5}
-                className="fill-rose-400/70 text-[9px] font-semibold uppercase"
+                y={padT - 6}
+                className="fill-[#e55b66]/80 font-mono text-[11px]"
               >
                 BPM
               </text>
@@ -378,14 +380,14 @@ export function SessionTelemetryChart({
                   x2={x}
                   y1={padT}
                   y2={padT + chartH}
-                  stroke="rgba(52, 211, 153, 0.6)"
+                  stroke="rgba(76, 195, 138, 0.5)"
                   strokeDasharray="3 3"
                   strokeWidth={1.2}
                 />
                 <text
                   x={x + 3}
-                  y={padT + 9}
-                  className="fill-emerald-300 text-[9px] font-semibold"
+                  y={padT + 10}
+                  className="fill-[#4cc38a] font-mono text-[11px]"
                 >
                   L{lap.index}
                 </text>
@@ -394,28 +396,46 @@ export function SessionTelemetryChart({
           })}
 
           {/* Power fill & line */}
-          <path d={powerArea} fill="url(#telPowerGrad)" />
-          <path d={powerPath} fill="none" stroke="#f59e0b" strokeWidth={1.6} />
+          <path d={powerArea} fill="rgba(234, 179, 8, 0.08)" />
+          <path d={powerPath} fill="none" stroke="#eab308" strokeWidth={1.5} />
 
           {/* Optional overlays */}
           {targetPath ? (
             <path
               d={targetPath}
               fill="none"
-              stroke="#38bdf8"
-              strokeWidth={1.3}
+              stroke="#569cd6"
+              strokeWidth={1.25}
               strokeDasharray="4 3"
               opacity={0.85}
             />
           ) : null}
           {hrPath ? (
-            <path d={hrPath} fill="none" stroke="#fb7185" strokeWidth={1.5} opacity={0.9} />
+            <path
+              d={hrPath}
+              fill="none"
+              stroke="#e55b66"
+              strokeWidth={1.4}
+              opacity={0.9}
+            />
           ) : null}
           {cadPath ? (
-            <path d={cadPath} fill="none" stroke="#22d3ee" strokeWidth={1.2} opacity={0.85} />
+            <path
+              d={cadPath}
+              fill="none"
+              stroke="#64b5c6"
+              strokeWidth={1.2}
+              opacity={0.85}
+            />
           ) : null}
           {tqPath ? (
-            <path d={tqPath} fill="none" stroke="#fb923c" strokeWidth={1.2} opacity={0.85} />
+            <path
+              d={tqPath}
+              fill="none"
+              stroke="#e87d3e"
+              strokeWidth={1.2}
+              opacity={0.85}
+            />
           ) : null}
 
           {/* X-axis ticks */}
@@ -423,9 +443,9 @@ export function SessionTelemetryChart({
             <text
               key={t}
               x={xForSec(t)}
-              y={padT + chartH + 17}
+              y={padT + chartH + 18}
               textAnchor="middle"
-              className="fill-zinc-500 text-[10px] tabular-nums"
+              className="fill-[#85858b] font-mono text-[11px] tabular-nums"
             >
               {formatDuration(t)}
             </text>
@@ -438,44 +458,50 @@ export function SessionTelemetryChart({
               x2={xForSec(activePoint.elapsedSec)}
               y1={padT}
               y2={padT + chartH}
-              stroke="rgba(255, 255, 255, 0.45)"
+              stroke="rgba(237, 237, 237, 0.35)"
               strokeWidth={1}
             />
           ) : null}
         </svg>
 
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/70 px-2 pt-2 text-[11px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#ededed]/[0.08] px-1 pt-3 text-xs">
           {activePoint ? (
-            <div className="flex flex-wrap items-center gap-3 tabular-nums">
-              <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-semibold text-zinc-200">
+            <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+              <span className="text-[#ededed]">
                 {formatDuration(activePoint.elapsedSec)}
               </span>
-              <span className="font-semibold text-amber-300">
+              <span className="font-medium text-[#eab308]">
                 {Math.round(activePoint.powerW)} W
               </span>
               {activePoint.targetPowerW !== null ? (
-                <span className="text-sky-300">
+                <span className="text-[#7cb7e8]">
                   Ziel {Math.round(activePoint.targetPowerW)} W
                 </span>
               ) : null}
               {activePoint.hrBpm !== null ? (
-                <span className="text-rose-300">{activePoint.hrBpm} BPM</span>
+                <span className="text-[#ee818a]">
+                  {activePoint.hrBpm} BPM
+                </span>
               ) : null}
               {activePoint.cadenceRpm !== null ? (
-                <span className="text-cyan-300">{Math.round(activePoint.cadenceRpm)} RPM</span>
+                <span className="text-[#64b5c6]">
+                  {Math.round(activePoint.cadenceRpm)} RPM
+                </span>
               ) : null}
               {activePoint.torqueNm !== null ? (
-                <span className="text-orange-300">{activePoint.torqueNm.toFixed(1)} Nm</span>
+                <span className="text-[#f09a64]">
+                  {activePoint.torqueNm.toFixed(1)} Nm
+                </span>
               ) : null}
-              <span className="rounded bg-zinc-800/80 px-1.5 py-0.5 text-[10px] uppercase text-zinc-400">
-                {activePoint.mode}
+              <span className="text-[#85858b]">
+                {activePoint.mode === "erg" ? "ERG" : "Slope"}
               </span>
             </div>
           ) : (
-            <span className="text-zinc-500">
-              Mit der Maus über den Verlauf fahren für Einzelwerte
-              {sprints.length > 0 ? " · Rote Bereiche = Sprints" : ""}
-              {laps.length > 0 ? " · Grüne Linien = Manuelle Runden" : ""}
+            <span className="text-[#85858b]">
+              Verlauf fokussieren für Einzelwerte
+              {sprints.length > 0 ? " · Rot = Sprints" : ""}
+              {laps.length > 0 ? " · Grün = Manuelle Runden" : ""}
             </span>
           )}
         </div>

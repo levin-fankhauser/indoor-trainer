@@ -5,6 +5,7 @@ import type { BleDeviceInfo } from "@shared/types";
 import { deviceManager } from "../../ble/device-manager";
 import { useAppStore } from "../../store/app-store";
 import { useBleStore, type BlePickerTarget } from "../../store/ble-store";
+import { StatusDot, type StatusTone } from "./Keycap";
 
 const RIDE_PRIORITY = ["zwift", "sf2", "click", "play"];
 const HR_PRIORITY = [
@@ -65,44 +66,45 @@ export function BleDevicePickerModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ble-picker-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-800 px-5 py-4">
+      <div className="w-full max-w-lg rounded-2xl border border-[#ededed]/[0.1] bg-[#19191b]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#ededed]/[0.08] px-6 py-4">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
-              <BluetoothSearching className="h-4 w-4 animate-pulse" />
-            </div>
+            <BluetoothSearching
+              strokeWidth={1.5}
+              className="mt-1 h-4 w-4 shrink-0 text-[#a1a1a6]"
+            />
             <div>
               <h2
                 id="ble-picker-title"
-                className="text-base font-semibold text-white"
+                className="text-base font-medium text-[#ededed]"
               >
                 {picker.title}
               </h2>
-              <p className="mt-0.5 text-xs text-zinc-400">{picker.hint}</p>
+              <p className="mt-0.5 text-xs text-[#85858b]">{picker.hint}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => deviceManager.cancelPicker()}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+            className="rounded-lg p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
             aria-label="Auswahl abbrechen"
           >
-            <X className="h-4 w-4" />
+            <X strokeWidth={1.5} className="h-4 w-4" />
           </button>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-3">
           {sortedDevices.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center text-sm text-zinc-400">
-              Suche nach Bluetooth-LE-Geräten in der Nähe…
+            <div className="rounded-xl border border-dashed border-[#ededed]/[0.1] px-4 py-10 text-center text-sm text-[#85858b]">
+              Suche nach Bluetooth-LE-Geräten in der Nähe
             </div>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {sortedDevices.map((dev) => {
                 const isPriority = scoreDevice(dev, picker.target) === 0;
                 const badge = getSavedBadge(dev.deviceId, picker.target, savedBle);
@@ -111,25 +113,24 @@ export function BleDevicePickerModal() {
                     <button
                       type="button"
                       onClick={() => deviceManager.selectPickerDevice(dev.deviceId)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-[background-color,border-color] duration-150 ${
                         isPriority
-                          ? "border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20"
-                          : "border-zinc-800 bg-zinc-950/60 hover:border-zinc-600 hover:bg-zinc-800/80"
+                          ? "border-[#eab308]/35 bg-[#232325] hover:border-[#eab308]/60"
+                          : "border-[#ededed]/[0.08] bg-[#141415] hover:border-[#ededed]/[0.16] hover:bg-[#232325]"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-zinc-100">
+                        <div className="truncate text-sm font-medium text-[#ededed]">
                           {dev.deviceName?.trim() || "Unbekanntes Gerät"}
                         </div>
-                        <div className="truncate font-mono text-[11px] text-zinc-500">
+                        <div className="mt-0.5 truncate font-mono text-xs text-[#85858b]">
                           {dev.deviceId}
                         </div>
                       </div>
                       {badge ? (
-                        <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}
-                        >
-                          {badge.label}
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[#a1a1a6]">
+                          <StatusDot tone={badge.tone} />
+                          <span>{badge.label}</span>
                         </span>
                       ) : null}
                     </button>
@@ -140,14 +141,14 @@ export function BleDevicePickerModal() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-zinc-800 px-5 py-3">
-          <span className="text-[11px] text-zinc-500">
-            Nicht in den macOS-Systemeinstellungen koppeln.
+        <div className="flex items-center justify-between border-t border-[#ededed]/[0.08] px-6 py-3">
+          <span className="text-xs text-[#85858b]">
+            Nicht in den macOS-Systemeinstellungen koppeln
           </span>
           <button
             type="button"
             onClick={() => deviceManager.cancelPicker()}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+            className="h-8 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 text-xs font-medium text-[#ededed] transition-[border-color,background-color] duration-150 hover:border-[#ededed]/[0.16] hover:bg-[#232325]"
           >
             Abbrechen
           </button>
@@ -167,33 +168,21 @@ function getSavedBadge(
         hr: { deviceId: string | null };
       }
     | undefined,
-): { label: string; className: string } | null {
+): { label: string; tone: StatusTone } | null {
   if (!savedBle) return null;
   if (target === "ride") {
     if (deviceId === savedBle.zwiftRide.masterId) {
-      return {
-        label: "Links (Master)",
-        className: "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40",
-      };
+      return { label: "Links (Master)", tone: "positive" };
     }
     if (deviceId === savedBle.zwiftRide.slaveId) {
-      return {
-        label: "Rechts (Slave)",
-        className: "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40",
-      };
+      return { label: "Rechts (Slave)", tone: "accent" };
     }
   }
   if (target === "trainer" && deviceId === savedBle.trainer.deviceId) {
-    return {
-      label: "Gespeichert",
-      className: "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40",
-    };
+    return { label: "Gespeichert", tone: "positive" };
   }
   if (target === "hr" && deviceId === savedBle.hr.deviceId) {
-    return {
-      label: "Gespeichert",
-      className: "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40",
-    };
+    return { label: "Gespeichert", tone: "positive" };
   }
   return null;
 }

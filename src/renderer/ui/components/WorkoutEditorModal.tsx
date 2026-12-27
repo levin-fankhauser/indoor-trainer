@@ -21,6 +21,7 @@ import type {
   WorkoutSource,
 } from "@shared/types";
 import { formatDuration, getTotalDurationSec } from "@shared/workout-presets";
+import { StatusDot } from "./Keycap";
 import { WorkoutProfileChart } from "./WorkoutProfileChart";
 
 export interface WorkoutEditorInitialDraft {
@@ -152,7 +153,7 @@ export function WorkoutEditorModal({
           mode: "slope",
           isSprint: true,
           useSprintGear: true,
-          cueText: "All-Out!",
+          cueText: "All-Out",
         },
       ]);
     } else if (kind === "rest") {
@@ -198,7 +199,7 @@ export function WorkoutEditorModal({
               ...(genWorkUseSprintGear
                 ? { useSprintGear: true }
                 : { targetGradePct: genWorkGrade, preSwitchGradePct: genWorkGrade }),
-              ...(genWorkIsSprint ? { isSprint: true, cueText: "All-Out!" } : {}),
+              ...(genWorkIsSprint ? { isSprint: true, cueText: "All-Out" } : {}),
             }
           : {
               id: makeBlockId(),
@@ -259,18 +260,18 @@ export function WorkoutEditorModal({
   const handleSave = async () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError("Bitte gib einen Namen für das Workout ein.");
+      setError("Bitte gib einen Namen für das Workout ein");
       return;
     }
     if (blocks.length === 0) {
-      setError("Füge mindestens einen Trainingsblock hinzu.");
+      setError("Füge mindestens einen Trainingsblock hinzu");
       return;
     }
     const invalidIdx = blocks.findIndex(
       (b) => !Number.isFinite(b.durationSec) || b.durationSec <= 0,
     );
     if (invalidIdx >= 0) {
-      setError(`Block ${invalidIdx + 1} braucht eine Dauer > 0 Sekunden.`);
+      setError(`Block ${invalidIdx + 1} braucht eine Dauer > 0 Sekunden`);
       return;
     }
 
@@ -294,38 +295,35 @@ export function WorkoutEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#ededed]/[0.1] bg-[#19191b]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#ededed]/[0.08] px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-white">
-              {initialDraft.isNew ? "Neues Workout erstellen" : "Workout bearbeiten"}
+            <h2 className="text-lg font-medium text-[#ededed]">
+              {initialDraft.isNew ? "Neues Workout" : "Workout bearbeiten"}
             </h2>
-            <p className="text-xs text-zinc-400">
-              Strukturelle Blöcke (ERG / Slope) · {blocks.length} Blöcke ·{" "}
-              <span className="tabular-nums text-zinc-200">
-                {formatDuration(totalSec)}
-              </span>
+            <p className="mt-0.5 font-mono text-xs tabular-nums text-[#85858b]">
+              {blocks.length} Blöcke · {formatDuration(totalSec)}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+            className="rounded-lg p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
             aria-label="Schliessen"
           >
-            <X className="h-5 w-5" />
+            <X strokeWidth={1.5} className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {error ? (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs text-rose-200">
+            <div className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]">
               {error}
             </div>
           ) : null}
@@ -333,130 +331,136 @@ export function WorkoutEditorModal({
           {/* Metadata */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
             <label className="sm:col-span-6">
-              <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                Name
-              </div>
+              <div className="mb-1.5 text-xs text-[#a1a1a6]">Name</div>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="z. B. Meine Antritts-Einheit"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-sm text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
               />
             </label>
             <label className="sm:col-span-3">
-              <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                Kategorie
-              </div>
+              <div className="mb-1.5 text-xs text-[#a1a1a6]">Kategorie</div>
               <div className="relative">
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as WorkoutCategory)}
-                  className="w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-950 pl-3 pr-9 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  className="h-9 w-full appearance-none rounded-lg border border-[#ededed]/[0.1] bg-[#141415] pr-8 pl-3 text-sm text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                 >
-                  <option value="custom" className="bg-zinc-900 text-zinc-100">
+                  <option value="custom" className="bg-[#19191b] text-[#ededed]">
                     Eigene
                   </option>
-                  <option value="radball" className="bg-zinc-900 text-zinc-100">
+                  <option value="radball" className="bg-[#19191b] text-[#ededed]">
                     Radball
                   </option>
-                  <option value="endurance" className="bg-zinc-900 text-zinc-100">
+                  <option
+                    value="endurance"
+                    className="bg-[#19191b] text-[#ededed]"
+                  >
                     Ausdauer
                   </option>
-                  <option value="diagnostic" className="bg-zinc-900 text-zinc-100">
+                  <option
+                    value="diagnostic"
+                    className="bg-[#19191b] text-[#ededed]"
+                  >
                     Diagnostik
                   </option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <ChevronDown
+                  strokeWidth={1.5}
+                  className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-[#85858b]"
+                />
               </div>
             </label>
             <div className="sm:col-span-3">
-              <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                Gesamtdauer
-              </div>
-              <div className="tabular-nums rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-2 text-sm font-bold text-amber-300">
+              <div className="mb-1.5 text-xs text-[#a1a1a6]">Gesamtdauer</div>
+              <div className="flex h-9 items-center rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 font-mono text-sm font-medium tabular-nums text-[#eab308]">
                 {formatDuration(totalSec)}
               </div>
             </div>
             <label className="sm:col-span-12">
-              <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+              <div className="mb-1.5 text-xs text-[#a1a1a6]">
                 Beschreibung (optional)
               </div>
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Kurze Notiz zum Ziel der Einheit…"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+                placeholder="Kurze Notiz zum Ziel der Einheit"
+                className="h-9 w-full rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
               />
             </label>
           </div>
 
           {/* Live profile chart preview */}
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-2.5">
+          <div>
             {blocks.length > 0 ? (
               <WorkoutProfileChart
                 definition={previewDefinition}
                 ftpWatts={ftpWatts}
-                height={96}
+                height={100}
               />
             ) : (
-              <div className="flex h-24 items-center justify-center text-xs text-zinc-500">
-                Füge Blöcke hinzu, um die Vorschau zu sehen.
+              <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-[#ededed]/[0.1] bg-[#0f0f10] text-xs text-[#85858b]">
+                Füge Blöcke hinzu, um die Vorschau zu sehen
               </div>
             )}
           </div>
 
           {/* Quick Add + Series Generator */}
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => addQuickBlock("erg")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18]"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  ERG-Block
+                  <StatusDot tone="info" />
+                  <Plus strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                  <span>ERG-Block</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => addQuickBlock("sprint")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18]"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Sprint-Block
+                  <StatusDot tone="accent" />
+                  <Plus strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                  <span>Sprint-Block</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => addQuickBlock("rest")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18]"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Pause
+                  <StatusDot tone="neutral" />
+                  <Plus strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                  <span>Pause</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => setGenOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-200"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 hover:border-[#ededed]/[0.16] hover:text-[#ededed]"
               >
-                <Repeat className="h-3.5 w-3.5 text-amber-400" />
-                <span>Serien-/Intervall-Generator</span>
+                <Repeat strokeWidth={1.5} className="h-3.5 w-3.5 text-[#eab308]" />
+                <span>Serien-Generator</span>
                 {genOpen ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
+                  <ChevronUp strokeWidth={1.5} className="h-3.5 w-3.5" />
                 ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown strokeWidth={1.5} className="h-3.5 w-3.5" />
                 )}
               </button>
             </div>
 
             {genOpen ? (
-              <div className="space-y-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+              <div className="space-y-3 rounded-xl border border-[#ededed]/[0.08] bg-[#141415] p-4 text-xs">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <label>
-                    <div className="mb-1 text-[10px] uppercase text-zinc-400">
+                    <div className="mb-1 text-xs text-[#a1a1a6]">
                       Wiederholungen
                     </div>
                     <input
@@ -465,12 +469,12 @@ export function WorkoutEditorModal({
                       max={40}
                       value={genReps}
                       onChange={(e) => setGenReps(Number(e.target.value) || 1)}
-                      className="tabular-nums w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                     />
                   </label>
                   <label>
-                    <div className="mb-1 text-[10px] uppercase text-zinc-400">
-                      Belastung (Sek.)
+                    <div className="mb-1 text-xs text-[#a1a1a6]">
+                      Belastung (s)
                     </div>
                     <input
                       type="number"
@@ -478,24 +482,22 @@ export function WorkoutEditorModal({
                       max={3600}
                       value={genWorkSec}
                       onChange={(e) => setGenWorkSec(Number(e.target.value) || 1)}
-                      className="tabular-nums w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                     />
                   </label>
                   <label>
-                    <div className="mb-1 text-[10px] uppercase text-zinc-400">
-                      Pause (Sek.)
-                    </div>
+                    <div className="mb-1 text-xs text-[#a1a1a6]">Pause (s)</div>
                     <input
                       type="number"
                       min={0}
                       max={1800}
                       value={genRestSec}
                       onChange={(e) => setGenRestSec(Number(e.target.value) || 0)}
-                      className="tabular-nums w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                     />
                   </label>
                   <label>
-                    <div className="mb-1 text-[10px] uppercase text-zinc-400">
+                    <div className="mb-1 text-xs text-[#a1a1a6]">
                       Pause (% FTP)
                     </div>
                     <input
@@ -506,45 +508,52 @@ export function WorkoutEditorModal({
                       onChange={(e) =>
                         setGenRestFtpPct(Number(e.target.value) || 50)
                       }
-                      className="tabular-nums w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                     />
                   </label>
                 </div>
 
                 <div className="flex flex-wrap items-end gap-3">
                   <label>
-                    <div className="mb-1 text-[10px] uppercase text-zinc-400">
-                      Belastungs-Modus
-                    </div>
+                    <div className="mb-1 text-xs text-[#a1a1a6]">Modus</div>
                     <div className="relative">
                       <select
                         value={genWorkMode}
                         onChange={(e) =>
                           setGenWorkMode(e.target.value as "slope" | "erg")
                         }
-                        className="appearance-none rounded border border-zinc-700 bg-zinc-950 pl-2.5 pr-7 py-1 text-zinc-100 focus:border-amber-500 focus:outline-none"
+                        className="h-8 appearance-none rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] pr-7 pl-2.5 text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                       >
-                        <option value="slope" className="bg-zinc-900 text-zinc-100">
+                        <option
+                          value="slope"
+                          className="bg-[#19191b] text-[#ededed]"
+                        >
                           Slope (Sprint / Steigung)
                         </option>
-                        <option value="erg" className="bg-zinc-900 text-zinc-100">
+                        <option
+                          value="erg"
+                          className="bg-[#19191b] text-[#ededed]"
+                        >
                           ERG (% FTP)
                         </option>
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                      <ChevronDown
+                        strokeWidth={1.5}
+                        className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-[#85858b]"
+                      />
                     </div>
                   </label>
 
                   {genWorkMode === "slope" ? (
                     <>
-                      <label className="flex items-center gap-1.5 pb-1 text-zinc-300">
+                      <label className="flex h-8 items-center gap-2 text-[#a1a1a6]">
                         <input
                           type="checkbox"
                           checked={genWorkUseSprintGear}
                           onChange={(e) =>
                             setGenWorkUseSprintGear(e.target.checked)
                           }
-                          className="accent-amber-500"
+                          className="accent-[#eab308]"
                         />
                         <span>
                           Sprintgang (+{sprintGearGrade.toFixed(1)} %)
@@ -552,7 +561,7 @@ export function WorkoutEditorModal({
                       </label>
                       {!genWorkUseSprintGear ? (
                         <label>
-                          <div className="mb-1 text-[10px] uppercase text-zinc-400">
+                          <div className="mb-1 text-xs text-[#a1a1a6]">
                             Steigung (%)
                           </div>
                           <input
@@ -564,14 +573,14 @@ export function WorkoutEditorModal({
                             onChange={(e) =>
                               setGenWorkGrade(Number(e.target.value) || 0)
                             }
-                            className="tabular-nums w-20 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                            className="h-8 w-20 rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2 font-mono tabular-nums text-[#ededed]"
                           />
                         </label>
                       ) : null}
                     </>
                   ) : (
                     <label>
-                      <div className="mb-1 text-[10px] uppercase text-zinc-400">
+                      <div className="mb-1 text-xs text-[#a1a1a6]">
                         Ziel (% FTP)
                       </div>
                       <input
@@ -582,14 +591,14 @@ export function WorkoutEditorModal({
                         onChange={(e) =>
                           setGenWorkFtpPct(Number(e.target.value) || 100)
                         }
-                        className="tabular-nums w-20 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                        className="h-8 w-20 rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2 font-mono tabular-nums text-[#ededed]"
                       />
                     </label>
                   )}
 
                   <label>
-                    <div className="mb-1 text-[10px] uppercase text-zinc-400">
-                      Serienpause (Sek.)
+                    <div className="mb-1 text-xs text-[#a1a1a6]">
+                      Serienpause (s)
                     </div>
                     <input
                       type="number"
@@ -599,16 +608,16 @@ export function WorkoutEditorModal({
                       onChange={(e) =>
                         setGenSeriesBreakSec(Number(e.target.value) || 0)
                       }
-                      className="tabular-nums w-24 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                      className="h-8 w-24 rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2 font-mono tabular-nums text-[#ededed]"
                     />
                   </label>
 
-                  <label className="flex items-center gap-1.5 pb-1 text-zinc-300">
+                  <label className="flex h-8 items-center gap-2 text-[#a1a1a6]">
                     <input
                       type="checkbox"
                       checked={genWorkIsSprint}
                       onChange={(e) => setGenWorkIsSprint(e.target.checked)}
-                      className="accent-amber-500"
+                      className="accent-[#eab308]"
                     />
                     <span>Als Sprint werten</span>
                   </label>
@@ -616,10 +625,10 @@ export function WorkoutEditorModal({
                   <button
                     type="button"
                     onClick={handleAppendSeries}
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-zinc-950 transition hover:bg-amber-400"
+                    className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    Serie hinzufügen
+                    <Plus strokeWidth={1.5} className="h-3.5 w-3.5" />
+                    <span>Serie hinzufügen</span>
                   </button>
                 </div>
               </div>
@@ -629,9 +638,8 @@ export function WorkoutEditorModal({
           {/* Editable block list */}
           <div className="space-y-2">
             {blocks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-zinc-800 py-8 text-center text-xs text-zinc-500">
-                Keine Blöcke vorhanden. Nutze die Buttons oben oder den
-                Serien-Generator.
+              <div className="rounded-xl border border-dashed border-[#ededed]/[0.1] py-8 text-center text-xs text-[#85858b]">
+                Keine Blöcke vorhanden
               </div>
             ) : (
               blocks.map((block, idx) => {
@@ -648,10 +656,10 @@ export function WorkoutEditorModal({
                 return (
                   <div
                     key={block.id}
-                    className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 text-xs"
+                    className="space-y-2 rounded-xl border border-[#ededed]/[0.08] bg-[#141415] p-3 text-xs"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="tabular-nums w-6 text-zinc-500">
+                      <span className="w-6 font-mono tabular-nums text-[#85858b]">
                         {idx + 1}.
                       </span>
                       <input
@@ -661,11 +669,11 @@ export function WorkoutEditorModal({
                           updateBlock(idx, { label: e.target.value })
                         }
                         placeholder="Bezeichnung"
-                        className="min-w-[140px] flex-1 rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-100 focus:border-amber-500 focus:outline-none"
+                        className="h-8 min-w-[140px] flex-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2.5 text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
                       />
 
                       {/* Duration */}
-                      <div className="flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 tabular-nums">
+                      <div className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums">
                         <input
                           type="number"
                           min={0}
@@ -674,10 +682,10 @@ export function WorkoutEditorModal({
                           onChange={(e) =>
                             setBlockDurationPart(idx, "min", e.target.value)
                           }
-                          className="w-10 bg-transparent text-right text-zinc-100 focus:outline-none"
+                          className="w-9 bg-transparent text-right text-[#ededed] focus:outline-none"
                           aria-label="Minuten"
                         />
-                        <span className="text-zinc-500">m</span>
+                        <span className="text-[#85858b]">m</span>
                         <input
                           type="number"
                           min={0}
@@ -686,10 +694,10 @@ export function WorkoutEditorModal({
                           onChange={(e) =>
                             setBlockDurationPart(idx, "sec", e.target.value)
                           }
-                          className="w-10 bg-transparent text-right text-zinc-100 focus:outline-none"
+                          className="w-9 bg-transparent text-right text-[#ededed] focus:outline-none"
                           aria-label="Sekunden"
                         />
-                        <span className="text-zinc-500">s</span>
+                        <span className="text-[#85858b]">s</span>
                       </div>
 
                       {/* Mode */}
@@ -699,22 +707,29 @@ export function WorkoutEditorModal({
                           onChange={(e) =>
                             handleModeChange(idx, e.target.value as WorkoutMode)
                           }
-                          className={`appearance-none rounded border pl-2.5 pr-7 py-1 font-medium focus:outline-none ${
+                          className={`h-8 appearance-none rounded-[6px] border pr-7 pl-2.5 font-medium focus:outline-none ${
                             isSlope
-                              ? "border-amber-500/40 bg-amber-500/15 text-amber-200"
-                              : "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                              ? "border-[#eab308]/40 bg-[#eab308]/10 text-[#eab308]"
+                              : "border-[#ededed]/[0.12] bg-[#232325] text-[#ededed]"
                           }`}
                         >
-                          <option value="erg" className="bg-zinc-900 text-zinc-100">
+                          <option
+                            value="erg"
+                            className="bg-[#19191b] text-[#ededed]"
+                          >
                             ERG
                           </option>
-                          <option value="slope" className="bg-zinc-900 text-zinc-100">
+                          <option
+                            value="slope"
+                            className="bg-[#19191b] text-[#ededed]"
+                          >
                             Slope
                           </option>
                         </select>
                         <ChevronDown
-                          className={`pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${
-                            isSlope ? "text-amber-300" : "text-sky-300"
+                          strokeWidth={1.5}
+                          className={`pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 ${
+                            isSlope ? "text-[#eab308]" : "text-[#85858b]"
                           }`}
                         />
                       </div>
@@ -740,19 +755,28 @@ export function WorkoutEditorModal({
                                   });
                                 }
                               }}
-                              className="appearance-none rounded border border-zinc-800 bg-zinc-900 pl-2.5 pr-7 py-1 text-zinc-200 focus:border-amber-500 focus:outline-none"
+                              className="h-8 appearance-none rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] pr-7 pl-2.5 text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                             >
-                              <option value="gear" className="bg-zinc-900 text-zinc-100">
+                              <option
+                                value="gear"
+                                className="bg-[#19191b] text-[#ededed]"
+                              >
                                 Sprintgang (+{sprintGearGrade.toFixed(1)} %)
                               </option>
-                              <option value="grade" className="bg-zinc-900 text-zinc-100">
+                              <option
+                                value="grade"
+                                className="bg-[#19191b] text-[#ededed]"
+                              >
                                 Steigung %
                               </option>
                             </select>
-                            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                            <ChevronDown
+                              strokeWidth={1.5}
+                              className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-[#85858b]"
+                            />
                           </div>
                           {!usesSprintGear ? (
-                            <label className="flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 tabular-nums">
+                            <label className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums">
                               <input
                                 type="number"
                                 min={-2}
@@ -767,9 +791,9 @@ export function WorkoutEditorModal({
                                     preSwitchGradePct: val,
                                   });
                                 }}
-                                className="w-12 bg-transparent text-right text-amber-200 focus:outline-none"
+                                className="w-12 bg-transparent text-right text-[#eab308] focus:outline-none"
                               />
-                              <span className="text-zinc-500">%</span>
+                              <span className="text-[#85858b]">%</span>
                             </label>
                           ) : null}
                         </div>
@@ -801,12 +825,12 @@ export function WorkoutEditorModal({
                                 });
                               }
                             }}
-                            className="rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-600"
+                            className="h-8 rounded-[6px] border border-[#ededed]/[0.08] bg-[#232325] px-2 font-mono text-xs text-[#a1a1a6] transition-colors hover:text-[#ededed]"
                             title="Zwischen % FTP und festen Watt umschalten"
                           >
                             {usesFixedWatts ? "W" : "% FTP"}
                           </button>
-                          <label className="flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 tabular-nums">
+                          <label className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums">
                             <input
                               type="number"
                               min={usesFixedWatts ? 30 : 20}
@@ -832,14 +856,14 @@ export function WorkoutEditorModal({
                                   });
                                 }
                               }}
-                              className="w-12 bg-transparent text-right text-sky-200 focus:outline-none"
+                              className="w-12 bg-transparent text-right text-[#ededed] focus:outline-none"
                             />
-                            <span className="text-zinc-500">
+                            <span className="text-[#85858b]">
                               {usesFixedWatts ? "W" : "%"}
                             </span>
                           </label>
                           {!usesFixedWatts ? (
-                            <span className="tabular-nums text-[10px] text-zinc-500">
+                            <span className="font-mono text-xs tabular-nums text-[#85858b]">
                               ({approxWatts} W)
                             </span>
                           ) : null}
@@ -852,41 +876,41 @@ export function WorkoutEditorModal({
                           type="button"
                           disabled={idx === 0}
                           onClick={() => moveBlock(idx, -1)}
-                          className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
+                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-30"
                           title="Nach oben"
                         >
-                          <ArrowUp className="h-3.5 w-3.5" />
+                          <ArrowUp strokeWidth={1.5} className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           disabled={idx === blocks.length - 1}
                           onClick={() => moveBlock(idx, 1)}
-                          className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
+                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-30"
                           title="Nach unten"
                         >
-                          <ArrowDown className="h-3.5 w-3.5" />
+                          <ArrowDown strokeWidth={1.5} className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => duplicateBlock(idx)}
-                          className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
                           title="Block duplizieren"
                         >
-                          <Copy className="h-3.5 w-3.5" />
+                          <Copy strokeWidth={1.5} className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => removeBlock(idx)}
-                          className="rounded p-1 text-zinc-500 hover:bg-rose-950/60 hover:text-rose-300"
+                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#e5484d]/15 hover:text-[#e5484d]"
                           title="Block löschen"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 strokeWidth={1.5} className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
 
                     {/* Optional details row */}
-                    <div className="flex flex-wrap items-center gap-3 pl-8 text-[11px] text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-4 pl-8 text-xs text-[#85858b]">
                       <label className="flex items-center gap-1.5">
                         <input
                           type="checkbox"
@@ -896,12 +920,12 @@ export function WorkoutEditorModal({
                               isSprint: e.target.checked || undefined,
                             })
                           }
-                          className="accent-amber-500"
+                          className="accent-[#eab308]"
                         />
                         <span>Sprint</span>
                       </label>
-                      <label className="flex items-center gap-1">
-                        <span>Ziel-RPM:</span>
+                      <label className="flex items-center gap-1.5">
+                        <span>Ziel-RPM</span>
                         <input
                           type="number"
                           min={20}
@@ -915,21 +939,21 @@ export function WorkoutEditorModal({
                                 raw === "" ? undefined : Math.round(Number(raw)),
                             });
                           }}
-                          className="tabular-nums w-12 rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-zinc-200 placeholder:text-zinc-600"
+                          className="h-7 w-14 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
                         />
                       </label>
                       <label className="flex min-w-[180px] flex-1 items-center gap-1.5">
-                        <span>Cue:</span>
+                        <span>Cue</span>
                         <input
                           type="text"
-                          placeholder="Optionaler Hinweis beim Blockstart…"
+                          placeholder="Optionaler Hinweis beim Blockstart"
                           value={block.cueText ?? ""}
                           onChange={(e) =>
                             updateBlock(idx, {
                               cueText: e.target.value || undefined,
                             })
                           }
-                          className="w-full rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-zinc-200 placeholder:text-zinc-600"
+                          className="h-7 w-full rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
                         />
                       </label>
                     </div>
@@ -941,12 +965,12 @@ export function WorkoutEditorModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-zinc-800 px-6 py-3.5">
+        <div className="flex items-center justify-end gap-2 border-t border-[#ededed]/[0.08] px-6 py-4">
           <button
             type="button"
             data-nav-cancel="true"
             onClick={onClose}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+            className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-4 text-xs font-medium text-[#ededed] transition-[border-color,background-color] duration-150 hover:border-[#ededed]/[0.16] hover:bg-[#232325]"
           >
             Abbrechen
           </button>
@@ -954,10 +978,10 @@ export function WorkoutEditorModal({
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98] disabled:opacity-50"
           >
-            <Save className="h-3.5 w-3.5" />
-            <span>{saving ? "Speichert…" : "Workout speichern"}</span>
+            <Save strokeWidth={1.5} className="h-4 w-4" />
+            <span>{saving ? "Speichert" : "Workout speichern"}</span>
           </button>
         </div>
       </div>

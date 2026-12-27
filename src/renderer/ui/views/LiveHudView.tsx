@@ -4,9 +4,6 @@ import {
   Bluetooth,
   Dumbbell,
   Flag,
-  Flame,
-  Gauge,
-  HeartPulse,
   Maximize2,
   Minimize2,
   Minus,
@@ -27,6 +24,7 @@ import { workoutController } from "../../engine/workout-controller";
 import { useAppStore } from "../../store/app-store";
 import { useBleStore } from "../../store/ble-store";
 import { useWorkoutStore } from "../../store/workout-store";
+import { Keycap, StatusDot } from "../components/Keycap";
 import { WorkoutProfileChart } from "../components/WorkoutProfileChart";
 
 export function LiveHudView() {
@@ -108,106 +106,92 @@ export function LiveHudView() {
         )
       : 0;
 
-  const metrics = [
-    {
-      label: "Leistung",
-      value: powerWatts !== null ? String(powerWatts) : "—",
-      unit: "W",
-      badge: activeZone ? activeZone.shortLabel : null,
-      badgeClass: activeZone?.colorClass ?? "",
-      sub:
-        snapshot?.activeMode === "erg" && snapshot.targetWatts !== null
-          ? `Ziel: ${snapshot.targetWatts} W${
-              snapshot.ergOffsetWatts !== 0
-                ? ` (${snapshot.ergOffsetWatts > 0 ? "+" : ""}${snapshot.ergOffsetWatts})`
-                : ""
-            }`
-          : ftpPct !== null
-            ? `${ftpPct} % FTP (FTP: ${ftp} W)`
-            : `FTP: ${ftp} W`,
-      icon: Zap,
-      accent: "text-amber-400",
-    },
+  const powerSub =
+    snapshot?.activeMode === "erg" && snapshot.targetWatts !== null
+      ? `Ziel ${snapshot.targetWatts} W${
+          snapshot.ergOffsetWatts !== 0
+            ? ` (${snapshot.ergOffsetWatts > 0 ? "+" : ""}${snapshot.ergOffsetWatts} W)`
+            : ""
+        }`
+      : ftpPct !== null
+        ? `${ftpPct} % FTP · ${ftp} W`
+        : `FTP ${ftp} W`;
+
+  const secondaryMetrics = [
     {
       label: "Drehmoment",
       value: torqueNm !== null ? torqueNm.toFixed(1) : "—",
       unit: "Nm",
-      badge: null,
-      badgeClass: "",
+      meta: null as string | null,
       sub:
         speedKmh !== null
-          ? `Speed: ${speedKmh.toFixed(1)} km/h`
-          : "M = P / (2π · RPM/60)",
-      icon: Flame,
-      accent: "text-orange-400",
+          ? `${speedKmh.toFixed(1)} km/h`
+          : "Kurbeldrehmoment",
     },
     {
       label: "Trittfrequenz",
       value: cadenceRpm !== null ? cadenceRpm.toFixed(0) : "—",
       unit: "RPM",
-      badge: targetCadence ? `Ziel ~${targetCadence}` : null,
-      badgeClass: "text-sky-300 bg-sky-500/20 border-sky-500/40",
-      sub: targetCadence
-        ? `Soll-Frequenz: ~${targetCadence} RPM`
-        : "Freie Trittfrequenz",
-      icon: Gauge,
-      accent: "text-sky-400",
+      meta: targetCadence ? `Ziel ~${targetCadence}` : null,
+      sub: targetCadence ? `Ziel ~${targetCadence} RPM` : "Freie Frequenz",
     },
     {
       label: "Herzfrequenz",
       value: hrBpm !== null ? String(hrBpm) : "—",
       unit: "BPM",
-      badge: null,
-      badgeClass: "",
+      meta: null as string | null,
       sub:
         hrSource === "hrs"
-          ? "Quelle: BLE HR-Gurt (0x180D)"
+          ? "BLE-Brustgurt"
           : hrSource === "ftms"
-            ? "Quelle: FTMS-Bridge (0x2AD2)"
-            : "HRS 0x180D / FTMS-Bridge",
-      icon: HeartPulse,
-      accent: "text-rose-400",
+            ? "Trainer-Bridge"
+            : "Kein Sensor",
     },
   ];
+
+  const modeTone =
+    shifter.mode === "slope"
+      ? shifter.sprintMacroActive
+        ? "accent"
+        : "positive"
+      : "info";
+
+  const modeLabel =
+    shifter.mode === "slope"
+      ? shifter.sprintMacroActive
+        ? `Slope · Sprint (${formattedGrade})`
+        : matchesGearStep
+          ? `Slope · Gang ${shifter.gearIndex + 1} (${formattedGrade})`
+          : `Slope (${formattedGrade})`
+      : `ERG · ${shifter.ergTargetWatts} W`;
 
   return (
     <div
       className={`mx-auto flex flex-col gap-5 ${
-        hudCompact ? "h-full max-w-none justify-between" : "max-w-6xl"
+        hudCompact ? "h-full max-w-none justify-between" : "max-w-[1440px]"
       }`}
     >
       {/* Top status & mode strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-          <span
-            className={`rounded-full px-2.5 py-1 font-semibold uppercase tracking-wide ${
-              shifter.mode === "slope"
-                ? shifter.sprintMacroActive
-                  ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40"
-                  : "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
-                : "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
-            }`}
-          >
-            {shifter.mode === "slope"
-              ? shifter.sprintMacroActive
-                ? `Slope · Sprint (${formattedGrade})`
-                : matchesGearStep
-                  ? `Slope · Gang ${shifter.gearIndex + 1} (${formattedGrade})`
-                  : `Slope (${formattedGrade})`
-              : `ERG · ${shifter.ergTargetWatts} W`}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 font-mono font-medium tabular-nums text-[#ededed]">
+            <StatusDot tone={modeTone} />
+            <span>{modeLabel}</span>
           </span>
 
           {isWorkoutActive ? (
-            <span className="truncate rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 font-medium text-zinc-100">
+            <span className="inline-flex h-8 items-center truncate rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 font-medium text-[#ededed]">
               {workoutTitle}
-              {workoutStatus === "paused" ? " · PAUSIERT" : ""}
+              {workoutStatus === "paused" ? (
+                <span className="ml-1.5 text-[#85858b]">· Pausiert</span>
+              ) : null}
             </span>
           ) : null}
 
           {lapCount > 0 ? (
-            <span className="flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-zinc-200">
-              <Flag className="h-3 w-3 text-amber-400" />
-              <span className="tabular-nums">{lapCount} Runden</span>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 font-mono tabular-nums text-[#a1a1a6]">
+              <Flag strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
+              <span>{lapCount} Runden</span>
             </span>
           ) : null}
         </div>
@@ -216,136 +200,176 @@ export function LiveHudView() {
           <button
             type="button"
             onClick={() => void updateSettings({ audioEnabled: !audioEnabled })}
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-              audioEnabled
-                ? "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:border-zinc-600"
-                : "border-rose-500/40 bg-rose-500/15 text-rose-300"
-            }`}
-            title="Audio-Cues umschalten (Y)"
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.14] hover:bg-[#232325]"
+            title="Audio-Cues umschalten"
           >
             {audioEnabled ? (
-              <Volume2 className="h-3.5 w-3.5" />
+              <Volume2 strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5" />
+              <VolumeX strokeWidth={1.5} className="h-4 w-4 text-[#e5484d]" />
             )}
             <span>{audioEnabled ? "Audio" : "Stumm"}</span>
+            <Keycap>Y</Keycap>
           </button>
 
           <button
             type="button"
             onClick={toggleHudCompact}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.14] hover:bg-[#232325]"
           >
             {hudCompact ? (
               <>
-                <Maximize2 className="h-3.5 w-3.5" />
-                <span>Details (A)</span>
+                <Maximize2 strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
+                <span>Details</span>
               </>
             ) : (
               <>
-                <Minimize2 className="h-3.5 w-3.5" />
-                <span>Vollbild-HUD (A)</span>
+                <Minimize2 strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
+                <span>Vollbild-HUD</span>
               </>
             )}
+            <Keycap>A</Keycap>
           </button>
         </div>
       </div>
 
-      {/* Reactive command high-contrast overlay banner */}
+      {/* Reactive command banner */}
       {activeReactive ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-red-400 bg-red-600/25 px-6 py-5 shadow-lg shadow-red-950/50">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e5484d]/60 bg-[#261618] px-6 py-5">
           <div className="flex items-center gap-4">
-            <AlertTriangle className="h-10 w-10 shrink-0 animate-pulse text-red-300" />
+            <AlertTriangle
+              strokeWidth={1.5}
+              className="h-6 w-6 shrink-0 text-[#e5484d]"
+            />
             <div>
-              <div className="text-4xl font-black uppercase tracking-tight text-white">
+              <div className="text-3xl leading-tight font-semibold tracking-[-0.02em] text-[#ededed]">
                 {activeReactive.label}
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-red-100">
-                {activeReactive.cueText ?? "Voller Einsatz!"} · Slope{" "}
-                {activeReactive.gradePercent > 0 ? "+" : ""}
-                {activeReactive.gradePercent.toFixed(1)} %
+              <div className="mt-1 text-sm text-[#a1a1a6]">
+                {activeReactive.cueText
+                  ? activeReactive.cueText.replace(/!+$/g, "")
+                  : "Voller Einsatz"}{" "}
+                · Slope{" "}
+                <span className="font-mono tabular-nums text-[#ededed]">
+                  {activeReactive.gradePercent > 0 ? "+" : ""}
+                  {activeReactive.gradePercent.toFixed(1)} %
+                </span>
               </div>
             </div>
           </div>
-          <div className="tabular-nums text-6xl font-black text-white">
+          <div className="font-mono text-5xl leading-none font-medium tabular-nums text-[#ededed]">
             {Math.ceil(activeReactive.remainingSec)}
-            <span className="ml-1 text-2xl font-bold text-red-200">s</span>
+            <span className="ml-1 text-xl font-normal text-[#85858b]">s</span>
           </div>
         </div>
       ) : snapshot?.preSwitchActive ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-amber-400 bg-amber-500/20 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#eab308]/50 bg-[#221d12] px-6 py-4">
           <div className="flex items-center gap-3">
-            <Zap className="h-7 w-7 animate-pulse text-amber-300" />
+            <Zap
+              strokeWidth={1.5}
+              className="h-5 w-5 shrink-0 text-[#eab308]"
+            />
             <div>
-              <div className="text-xl font-extrabold uppercase tracking-wide text-amber-100">
+              <div className="text-lg font-medium text-[#ededed]">
                 Pre-Switch → Slope{" "}
-                {snapshot.preSwitchGradePct !== null
-                  ? `${snapshot.preSwitchGradePct > 0 ? "+" : ""}${snapshot.preSwitchGradePct.toFixed(1)} %`
-                  : ""}
+                <span className="font-mono tabular-nums">
+                  {snapshot.preSwitchGradePct !== null
+                    ? `${snapshot.preSwitchGradePct > 0 ? "+" : ""}${snapshot.preSwitchGradePct.toFixed(1)} %`
+                    : ""}
+                </span>
               </div>
-              <div className="text-xs font-medium text-amber-200/90">
-                Nächster Block: {nextBlock?.label ?? "Sprint"} — fertig machen!
+              <div className="text-xs text-[#a1a1a6]">
+                Nächster Block: {nextBlock?.label ?? "Sprint"} — bereit machen
               </div>
             </div>
           </div>
-          <div className="tabular-nums text-4xl font-black text-amber-200">
+          <div className="font-mono text-4xl leading-none font-medium tabular-nums text-[#eab308]">
             {snapshot.preSwitchRemainingSec} s
           </div>
         </div>
       ) : null}
 
-      {/* Core high-contrast 4-metric grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map(({ label, value, unit, badge, badgeClass, sub, icon: Icon, accent }) => (
-          <div
-            key={label}
-            className={`flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 ${
-              hudCompact ? "p-7" : "p-6"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                {label}
+      {/* Asymmetric instrument metric grid */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Dominant Power card */}
+        <div
+          className={`flex flex-col justify-between rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] lg:col-span-5 ${
+            hudCompact ? "p-8" : "p-6"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-[#a1a1a6]">Leistung</span>
+            {activeZone ? (
+              <span
+                className={`rounded-[4px] border px-2 py-0.5 font-mono text-xs font-medium ${activeZone.colorClass}`}
+              >
+                {activeZone.shortLabel}
               </span>
-              <div className="flex items-center gap-2">
-                {badge ? (
-                  <span
-                    className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
-                  >
-                    {badge}
+            ) : null}
+          </div>
+
+          <div className="my-5 flex items-baseline gap-2.5">
+            <span
+              className={`font-mono leading-none font-medium tabular-nums tracking-[-0.03em] ${
+                powerWatts === null ? "text-[#52525b]" : "text-[#ededed]"
+              } ${hudCompact ? "text-8xl" : "text-7xl xl:text-[84px]"}`}
+            >
+              {powerWatts !== null ? String(powerWatts) : "—"}
+            </span>
+            <span className="text-xl font-normal text-[#85858b]">W</span>
+          </div>
+
+          <div className="font-mono text-xs tabular-nums text-[#85858b]">
+            {powerSub}
+          </div>
+        </div>
+
+        {/* Secondary metrics */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
+          {secondaryMetrics.map(({ label, value, unit, meta, sub }) => (
+            <div
+              key={label}
+              className={`flex flex-col justify-between rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] ${
+                hudCompact ? "p-8" : "p-6"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-[#a1a1a6]">{label}</span>
+                {meta ? (
+                  <span className="font-mono text-xs text-[#85858b]">
+                    {meta}
                   </span>
                 ) : null}
-                <Icon className={`h-5 w-5 ${accent}`} />
               </div>
+
+              <div className="my-5 flex items-baseline gap-2">
+                <span
+                  className={`font-mono leading-none font-medium tabular-nums tracking-[-0.02em] ${
+                    value === "—" ? "text-[#52525b]" : "text-[#ededed]"
+                  } ${hudCompact ? "text-6xl" : "text-5xl"}`}
+                >
+                  {value}
+                </span>
+                <span className="text-base font-normal text-[#85858b]">
+                  {unit}
+                </span>
+              </div>
+
+              <div className="text-xs text-[#85858b]">{sub}</div>
             </div>
-            <div className="my-4 flex items-baseline gap-2">
-              <span
-                className={`tabular-nums ${
-                  value === "—"
-                    ? "font-light tracking-normal text-zinc-600"
-                    : "font-bold tracking-tight text-white"
-                } ${hudCompact ? "text-7xl xl:text-8xl" : "text-6xl"}`}
-              >
-                {value === "—" ? "--" : value}
-              </span>
-              <span className="text-xl font-semibold text-zinc-500">{unit}</span>
-            </div>
-            <div className="text-xs text-zinc-400">{sub}</div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* Active workout interval countdown & controls */}
       {isWorkoutActive && snapshot ? (
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-baseline gap-5">
+            <div className="flex items-baseline gap-6">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                  Intervall
-                </div>
+                <div className="mb-1 text-xs text-[#85858b]">Intervall</div>
                 <div
-                  className={`tabular-nums font-black text-white ${
+                  className={`font-mono leading-none font-medium tabular-nums tracking-[-0.02em] text-[#ededed] ${
                     hudCompact ? "text-6xl" : "text-5xl"
                   }`}
                 >
@@ -353,21 +377,27 @@ export function LiveHudView() {
                 </div>
               </div>
               <div className="min-w-0">
-                <div className="text-base font-bold text-amber-300">
+                <div className="text-base font-medium text-[#eab308]">
                   {currentBlock?.label ?? "—"}
                 </div>
-                <div className="mt-0.5 text-xs text-zinc-400">
+                <div className="mt-1 font-mono text-xs tabular-nums text-[#a1a1a6]">
                   Block {snapshot.currentBlockIndex + 1}/{snapshot.blockCount} ·
-                  Verstrichen: {formatDuration(snapshot.totalElapsedSec)} ·
-                  Übrig: {formatDuration(snapshot.totalRemainingSec)}
+                  Verstrichen {formatDuration(snapshot.totalElapsedSec)} · Übrig{" "}
+                  {formatDuration(snapshot.totalRemainingSec)}
                   {snapshot.completedSprints.length > 0
-                    ? ` · Sprints: ${snapshot.completedSprints.length}`
+                    ? ` · Sprints ${snapshot.completedSprints.length}`
                     : ""}
-                  {currentBlock?.cueText ? ` · ${currentBlock.cueText}` : ""}
+                  {currentBlock?.cueText
+                    ? ` · ${currentBlock.cueText.replace(/!+$/g, "")}`
+                    : ""}
                 </div>
                 {nextBlock ? (
-                  <div className="mt-1 text-[11px] text-zinc-500">
-                    Danach: {nextBlock.label} ({formatDuration(nextBlock.durationSec)})
+                  <div className="mt-1 text-xs text-[#85858b]">
+                    Danach: {nextBlock.label} (
+                    <span className="font-mono tabular-nums">
+                      {formatDuration(nextBlock.durationSec)}
+                    </span>
+                    )
                   </div>
                 ) : null}
               </div>
@@ -378,7 +408,7 @@ export function LiveHudView() {
                 <button
                   type="button"
                   onClick={() => workoutController.abortRampToCooldown()}
-                  className="rounded-lg border border-rose-500/50 bg-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/30"
+                  className="h-9 rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f3a3a6] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#e5484d]/20"
                 >
                   Ramp-Abbruch → Cool-down
                 </button>
@@ -387,10 +417,10 @@ export function LiveHudView() {
               <button
                 type="button"
                 onClick={() => workoutController.prevInterval()}
-                className="rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-zinc-200 transition hover:bg-zinc-800"
-                title="Vorheriges Intervall (◀)"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
+                title="Vorheriges Intervall"
               >
-                <SkipBack className="h-4 w-4" />
+                <SkipBack strokeWidth={1.5} className="h-4 w-4" />
               </button>
               <button
                 type="button"
@@ -399,16 +429,16 @@ export function LiveHudView() {
                     ? workoutController.resume()
                     : workoutController.pause()
                 }
-                className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
               >
                 {workoutStatus === "paused" ? (
                   <>
-                    <Play className="h-4 w-4 fill-current" />
+                    <Play strokeWidth={1.5} className="h-4 w-4 fill-current" />
                     <span>Fortsetzen</span>
                   </>
                 ) : (
                   <>
-                    <Pause className="h-4 w-4 fill-current" />
+                    <Pause strokeWidth={1.5} className="h-4 w-4 fill-current" />
                     <span>Pause</span>
                   </>
                 )}
@@ -416,47 +446,45 @@ export function LiveHudView() {
               <button
                 type="button"
                 onClick={() => workoutController.skipInterval()}
-                className="rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-zinc-200 transition hover:bg-zinc-800"
-                title="Nächstes Intervall (▶)"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
+                title="Nächstes Intervall"
               >
-                <SkipForward className="h-4 w-4" />
+                <SkipForward strokeWidth={1.5} className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => workoutController.markLap()}
-                className="rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-zinc-200 transition hover:bg-zinc-800"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                 title="Runde markieren (Z)"
               >
-                <Flag className="h-4 w-4" />
+                <Flag strokeWidth={1.5} className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => workoutController.pause()}
-                className="flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/15 px-3 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-500/25"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f3a3a6] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#e5484d]/20"
               >
-                <Square className="h-3.5 w-3.5 fill-current" />
+                <Square strokeWidth={1.5} className="h-3.5 w-3.5 fill-current" />
                 <span>Beenden</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-[4px] bg-[#232325]">
             <div
-              className={`h-full rounded-full transition-all duration-150 ${
+              className={`h-full w-full origin-left rounded-[4px] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 activeReactive
-                  ? "bg-red-500"
-                  : snapshot.preSwitchActive
-                    ? "bg-amber-400"
-                    : currentBlock?.isSprint
-                      ? "bg-orange-500"
-                      : "bg-sky-400"
+                  ? "bg-[#e5484d]"
+                  : snapshot.preSwitchActive || currentBlock?.isSprint
+                    ? "bg-[#eab308]"
+                    : "bg-[#ededed]"
               }`}
-              style={{ width: `${blockProgressPct}%` }}
+              style={{ transform: `scaleX(${blockProgressPct / 100})` }}
             />
           </div>
 
           <div
-            className={`mt-4 grid grid-cols-2 gap-3 text-xs ${
+            className={`mt-5 grid grid-cols-2 gap-4 border-t border-[#ededed]/[0.08] pt-4 text-xs ${
               hasSprintOrReactive
                 ? "sm:grid-cols-5"
                 : isRampWorkout
@@ -467,12 +495,11 @@ export function LiveHudView() {
             <MiniStat
               label="Peak 1 s"
               value={snapshot.peak1s !== null ? `${snapshot.peak1s} W` : "—"}
-              accent="text-amber-300"
+              accent="text-[#eab308]"
             />
             <MiniStat
               label="Peak 5 s"
               value={snapshot.peak5s !== null ? `${snapshot.peak5s} W` : "—"}
-              accent="text-orange-300"
             />
             <MiniStat
               label="Peak 10 s"
@@ -496,7 +523,6 @@ export function LiveHudView() {
                       ? `${snapshot.fatigueIndexPct.toFixed(1)} %`
                       : "—"
                   }
-                  accent="text-rose-300"
                 />
               </>
             ) : isRampWorkout ? (
@@ -512,38 +538,38 @@ export function LiveHudView() {
       {/* Detail view: Profile chart + streamlined active bar OR full manual controls when idle */}
       {!hudCompact ? (
         isWorkoutActive && workoutDef && snapshot ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <WorkoutProfileChart
               definition={workoutDef}
               ftpWatts={ftp}
-              height={175}
+              height={176}
               currentBlockIndex={snapshot.currentBlockIndex}
               timelineSec={snapshot.plannedElapsedSec}
               livePowerTrace={livePowerTrace}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] px-4 py-3 text-xs">
               {snapshot.isRampStepActive ? (
                 <>
-                  <div className="flex items-center gap-2 text-zinc-300">
-                    <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-rose-300">
-                      Ramp-Test fixiert
-                    </span>
-                    <span className="tabular-nums font-medium text-zinc-200">
-                      Ziel: {snapshot.targetWatts ?? "—"} W
+                  <div className="flex items-center gap-2.5 text-[#ededed]">
+                    <StatusDot tone="negative" />
+                    <span className="font-medium">Ramp-Test fixiert</span>
+                    <span className="font-mono tabular-nums text-[#a1a1a6]">
+                      Ziel {snapshot.targetWatts ?? "—"} W
                     </span>
                   </div>
-                  <span className="text-zinc-500">
+                  <span className="text-[#85858b]">
                     Schalten &amp; ERG-Offset während des Tests gesperrt
                   </span>
                 </>
               ) : snapshot.activeMode === "erg" ? (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-300">
+                    <StatusDot tone="info" />
+                    <span className="font-medium text-[#ededed]">
                       ERG-Anpassung
                     </span>
-                    <span className="tabular-nums min-w-14 font-semibold text-zinc-100">
+                    <span className="min-w-14 font-mono font-medium tabular-nums text-[#ededed]">
                       {snapshot.ergOffsetWatts > 0
                         ? `+${snapshot.ergOffsetWatts} W`
                         : `${snapshot.ergOffsetWatts} W`}
@@ -551,14 +577,14 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => workoutController.adjustErgOffset(-5)}
-                      className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-semibold text-zinc-200 transition hover:bg-zinc-800"
+                      className="h-8 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 font-mono font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                     >
                       −5 W
                     </button>
                     <button
                       type="button"
                       onClick={() => workoutController.adjustErgOffset(5)}
-                      className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 font-semibold text-zinc-200 transition hover:bg-zinc-800"
+                      className="h-8 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 font-mono font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                     >
                       +5 W
                     </button>
@@ -566,24 +592,27 @@ export function LiveHudView() {
                       <button
                         type="button"
                         onClick={() => workoutController.resetErgOffset()}
-                        className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-zinc-300 transition hover:bg-zinc-800 hover:text-white"
+                        className="h-8 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 text-[#a1a1a6] transition-[color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16] hover:text-[#ededed]"
                       >
                         Reset
                       </button>
                     ) : null}
                   </div>
 
-                  <span className="text-zinc-500">
-                    Schalten im ERG-Block gesperrt (▲/▼ = ±5 W)
+                  <span className="inline-flex items-center gap-1.5 text-[#85858b]">
+                    <Keycap>▲</Keycap>
+                    <Keycap>▼</Keycap>
+                    <span>für ±5 W · Schalten im ERG-Block gesperrt</span>
                   </span>
                 </>
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+                    <StatusDot tone="positive" />
+                    <span className="font-medium text-[#ededed]">
                       {matchesGearStep ? "Slope · Gang" : "Slope"}
                     </span>
-                    <span className="tabular-nums font-semibold text-zinc-100">
+                    <span className="font-mono font-medium tabular-nums text-[#ededed]">
                       {matchesGearStep
                         ? `G${shifter.gearIndex + 1} / ${shifter.profile.grades.length} (${formattedGrade})`
                         : formattedGrade}
@@ -591,22 +620,22 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => workoutController.shiftInWorkout("down")}
-                      className="rounded-md border border-zinc-700 bg-zinc-950 p-1 text-zinc-200 transition hover:bg-zinc-800"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                       title="Gang runter"
                     >
-                      <Minus className="h-3.5 w-3.5" />
+                      <Minus strokeWidth={1.5} className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => workoutController.shiftInWorkout("up")}
-                      className="rounded-md border border-zinc-700 bg-zinc-950 p-1 text-zinc-200 transition hover:bg-zinc-800"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                       title="Gang hoch"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus strokeWidth={1.5} className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <span className="text-zinc-500">
+                  <span className="text-[#85858b]">
                     Schalten per Zwift Ride aktiv
                   </span>
                 </>
@@ -615,28 +644,28 @@ export function LiveHudView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 lg:col-span-2">
+            <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    Virtuelles Schalten &amp; Trainer-Steuerung
+                  <h2 className="text-sm font-medium text-[#ededed]">
+                    Virtuelles Schalten &amp; Trainer
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-[#85858b]">
                     {shifter.profile.name} ·{" "}
                     {trainerStatus === "connected"
-                      ? "Live an Trainer gekoppelt"
-                      : "Trainer getrennt (Offline-Vorschau)"}
+                      ? "Trainer verbunden"
+                      : "Offline-Vorschau"}
                   </p>
                 </div>
 
-                <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
+                <div className="flex rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] p-1 text-xs">
                   <button
                     type="button"
                     onClick={() => deviceManager.setMode("slope")}
-                    className={`rounded-md px-3 py-1 font-semibold transition ${
+                    className={`rounded-[4px] px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       shifter.mode === "slope"
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[#232325] text-[#ededed]"
+                        : "text-[#a1a1a6] hover:text-[#ededed]"
                     }`}
                   >
                     Slope
@@ -644,10 +673,10 @@ export function LiveHudView() {
                   <button
                     type="button"
                     onClick={() => deviceManager.setMode("erg")}
-                    className={`rounded-md px-3 py-1 font-semibold transition ${
+                    className={`rounded-[4px] px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       shifter.mode === "erg"
-                        ? "bg-sky-500/20 text-sky-300"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[#232325] text-[#ededed]"
+                        : "text-[#a1a1a6] hover:text-[#ededed]"
                     }`}
                   >
                     ERG
@@ -656,29 +685,28 @@ export function LiveHudView() {
               </div>
 
               <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+                <div className="rounded-lg border border-[#ededed]/[0.08] bg-[#141415] p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-400">
+                    <span className="text-xs text-[#a1a1a6]">
                       Virtueller Gang
                     </span>
-                    <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                        shifter.sprintMacroActive
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-zinc-800 text-zinc-400"
-                      }`}
-                    >
-                      {shifter.sprintMacroActive ? "Sprint aktiv" : "Standard"}
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#85858b]">
+                      <StatusDot
+                        tone={shifter.sprintMacroActive ? "accent" : "neutral"}
+                      />
+                      <span>
+                        {shifter.sprintMacroActive ? "Sprint aktiv" : "Standard"}
+                      </span>
                     </span>
                   </div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="tabular-nums text-3xl font-bold text-white">
+                  <div className="mt-3 flex items-baseline justify-between">
+                    <span className="font-mono text-3xl leading-none font-medium tabular-nums text-[#ededed]">
                       G{shifter.gearIndex + 1}
-                      <span className="ml-1 text-base font-normal text-zinc-500">
+                      <span className="ml-1 text-sm font-normal text-[#85858b]">
                         / {shifter.profile.grades.length}
                       </span>
                     </span>
-                    <span className="tabular-nums text-xl font-semibold text-emerald-400">
+                    <span className="font-mono text-xl leading-none font-medium tabular-nums text-[#eab308]">
                       {formattedGrade}
                     </span>
                   </div>
@@ -686,52 +714,52 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => deviceManager.shiftDown()}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                     >
-                      <Minus className="h-3.5 w-3.5" />
+                      <Minus strokeWidth={1.5} className="h-4 w-4" />
                       <span>Gang</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => deviceManager.shiftUp()}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus strokeWidth={1.5} className="h-4 w-4" />
                       <span>Gang</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => deviceManager.toggleSprintMacro()}
-                      className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                      className={`h-9 rounded-lg px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
                         shifter.sprintMacroActive
-                          ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-                          : "bg-amber-500 text-zinc-950 hover:bg-amber-400"
+                          ? "border border-[#eab308]/50 bg-[#eab308]/15 text-[#eab308]"
+                          : "bg-[#ededed] text-[#0f0f10] hover:bg-white"
                       }`}
                     >
-                      {shifter.sprintMacroActive ? "Rollgang" : "Sprint!"}
+                      {shifter.sprintMacroActive ? "Rollgang" : "Sprint"}
                     </button>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+                <div className="rounded-lg border border-[#ededed]/[0.08] bg-[#141415] p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-zinc-400">
+                    <span className="text-xs text-[#a1a1a6]">
                       ERG-Zielleistung
                     </span>
-                    <span className="tabular-nums text-xs text-zinc-500">
+                    <span className="font-mono text-xs tabular-nums text-[#85858b]">
                       {ftp > 0
                         ? `${Math.round((shifter.ergTargetWatts / ftp) * 100)} % FTP`
                         : "—"}
                     </span>
                   </div>
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="mt-3 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         deviceManager.setMode("erg");
                         deviceManager.adjustErgWatts(-5);
                       }}
-                      className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+                      className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-2.5 font-mono text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                     >
                       −5
                     </button>
@@ -744,7 +772,7 @@ export function LiveHudView() {
                       onKeyDown={(e) => {
                         if (e.key === "Enter") handleApplyErg();
                       }}
-                      className="tabular-nums w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-center text-lg font-semibold text-white focus:border-sky-500 focus:outline-none"
+                      className="h-9 w-full rounded-lg border border-[#ededed]/[0.1] bg-[#0f0f10] px-3 text-center font-mono text-base font-medium tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -752,19 +780,19 @@ export function LiveHudView() {
                         deviceManager.setMode("erg");
                         deviceManager.adjustErgWatts(5);
                       }}
-                      className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+                      className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-2.5 font-mono text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                     >
                       +5
                     </button>
                     <button
                       type="button"
                       onClick={handleApplyErg}
-                      className="rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                      className="h-9 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
                     >
                       Set
                     </button>
                   </div>
-                  <div className="mt-3 flex gap-1.5">
+                  <div className="mt-3 flex gap-2">
                     {[65, 90, 100].map((pct) => {
                       const target = Math.round((ftp * pct) / 100);
                       return (
@@ -776,9 +804,9 @@ export function LiveHudView() {
                             deviceManager.setMode("erg");
                             deviceManager.setErgWatts(target);
                           }}
-                          className="tabular-nums flex-1 rounded-md border border-zinc-800 bg-zinc-900 py-1 text-[11px] font-medium text-zinc-300 hover:border-sky-500/40 hover:text-sky-200"
+                          className="h-8 flex-1 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] font-mono text-xs tabular-nums text-[#a1a1a6] transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.14] hover:bg-[#232325] hover:text-[#ededed]"
                         >
-                          {pct}% ({target} W)
+                          {pct} % · {target} W
                         </button>
                       );
                     })}
@@ -787,36 +815,34 @@ export function LiveHudView() {
               </div>
             </section>
 
-            <section className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
+            <section className="flex flex-col justify-between rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <h2 className="text-sm font-medium text-[#ededed]">
                   Training starten
-                </div>
-                <div className="mt-3 space-y-3">
-                  <p className="text-xs leading-relaxed text-zinc-400">
-                    Kein aktives Workout. Wähle ein strukturiertes Radball-,
-                    Ausdauer- oder FTP-Preset aus.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView("workouts")}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
-                  >
-                    <Dumbbell className="h-3.5 w-3.5" />
-                    <span>Workout auswählen</span>
-                  </button>
-                </div>
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-[#a1a1a6]">
+                  Kein aktives Workout. Wähle ein Radball-, Ausdauer- oder
+                  FTP-Preset aus.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("workouts")}
+                  className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
+                >
+                  <Dumbbell strokeWidth={1.5} className="h-4 w-4" />
+                  <span>Workout auswählen</span>
+                </button>
               </div>
 
               {trainerStatus !== "connected" || rideStatus !== "connected" ? (
-                <div className="mt-5 space-y-2 border-t border-zinc-800 pt-4">
+                <div className="mt-5 space-y-2 border-t border-[#ededed]/[0.08] pt-4">
                   {trainerStatus !== "connected" ? (
                     <button
                       type="button"
                       onClick={() => deviceManager.connectTrainer()}
-                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 ring-1 ring-amber-500/40 transition hover:bg-amber-500/25"
+                      className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.2]"
                     >
-                      <Bluetooth className="h-3.5 w-3.5" />
+                      <Bluetooth strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
                       <span>Trainer verbinden (FTMS)</span>
                     </button>
                   ) : null}
@@ -824,16 +850,17 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => deviceManager.connectRide()}
-                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+                      className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18] hover:text-[#ededed]"
                     >
-                      <Bluetooth className="h-3.5 w-3.5" />
+                      <Bluetooth strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
                       <span>Zwift Ride verbinden</span>
                     </button>
                   ) : null}
                 </div>
               ) : (
-                <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-                  Hardware bereit: Trainer &amp; Zwift Ride verbunden.
+                <div className="mt-5 flex items-center gap-2 border-t border-[#ededed]/[0.08] pt-4 text-xs text-[#a1a1a6]">
+                  <StatusDot tone="positive" />
+                  <span>Trainer und Zwift Ride verbunden</span>
                 </div>
               )}
             </section>
@@ -847,18 +874,16 @@ export function LiveHudView() {
 function MiniStat({
   label,
   value,
-  accent = "text-zinc-100",
+  accent = "text-[#ededed]",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 px-3 py-2">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-        {label}
-      </div>
-      <div className={`tabular-nums mt-0.5 text-sm font-bold ${accent}`}>
+    <div>
+      <div className="text-xs text-[#85858b]">{label}</div>
+      <div className={`mt-1 font-mono text-sm font-medium tabular-nums ${accent}`}>
         {value}
       </div>
     </div>
