@@ -23,7 +23,7 @@ import {
   ActionFeedbackPill,
   HeaderDeviceStatus,
 } from "./components/HeaderDeviceStatus";
-import { getKeycapLabel, Keycap } from "./components/Keycap";
+import { getMappedInputId, Keycap } from "./components/Keycap";
 import { Modal } from "./components/Modal";
 import { SessionSummaryModal } from "./components/SessionSummaryModal";
 import { HistoryView } from "./views/HistoryView";
@@ -862,10 +862,10 @@ export function App() {
     };
   }, [setActiveView, setNavZone]);
 
-  const menuUpKey = getKeycapLabel(mappings, "menu", "MENU_UP", "▲");
-  const menuDownKey = getKeycapLabel(mappings, "menu", "MENU_DOWN", "▼");
-  const menuSelectKey = getKeycapLabel(mappings, "menu", "MENU_SELECT", "A");
-  const menuBackKey = getKeycapLabel(mappings, "menu", "MENU_BACK", "B");
+  const menuUpInput = getMappedInputId(mappings, "menu", "MENU_UP", "UP");
+  const menuDownInput = getMappedInputId(mappings, "menu", "MENU_DOWN", "DOWN");
+  const menuSelectInput = getMappedInputId(mappings, "menu", "MENU_SELECT", "A");
+  const menuBackInput = getMappedInputId(mappings, "menu", "MENU_BACK", "B");
 
   const activeBleError = (
     [
@@ -984,16 +984,16 @@ export function App() {
             <div className="flex flex-wrap items-center gap-1.5 border-t border-[#ededed]/[0.08] pt-3 text-xs text-[#85858b]">
               {navZone === "sidebar" ? (
                 <>
-                  <Keycap>{menuUpKey}</Keycap>
-                  <Keycap>{menuDownKey}</Keycap>
+                  <Keycap inputId={menuUpInput} />
+                  <Keycap inputId={menuDownInput} />
                   <span>wählen</span>
                   <span className="text-[#ededed]/20">·</span>
-                  <Keycap>{menuSelectKey}</Keycap>
+                  <Keycap inputId={menuSelectInput} />
                   <span>öffnen</span>
                 </>
               ) : (
                 <>
-                  <Keycap>{menuBackKey}</Keycap>
+                  <Keycap inputId={menuBackInput} />
                   <span>Menü</span>
                 </>
               )}
@@ -1248,14 +1248,14 @@ export function App() {
             </div>
           ) : (
             <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-[#85858b]">
-              <Keycap>{menuUpKey}</Keycap>
-              <Keycap>{menuDownKey}</Keycap>
+              <Keycap inputId={menuUpInput} />
+              <Keycap inputId={menuDownInput} />
               <span>wählen</span>
               <span className="text-[#ededed]/20">·</span>
-              <Keycap>{menuSelectKey}</Keycap>
+              <Keycap inputId={menuSelectInput} />
               <span>ok</span>
               <span className="text-[#ededed]/20">·</span>
-              <Keycap>{menuBackKey}</Keycap>
+              <Keycap inputId={menuBackInput} />
               <span>zurück</span>
             </p>
           )}

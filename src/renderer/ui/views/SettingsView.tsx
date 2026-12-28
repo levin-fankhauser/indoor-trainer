@@ -1003,8 +1003,9 @@ export function SettingsView() {
                         inputIds.map((inputId) => (
                           <span
                             key={`${action}-${inputId}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.14] bg-[#232325] pr-0.5 pl-2 font-mono text-xs text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#ededed]/[0.14] bg-[#232325] pr-0.5 pl-1.5 font-mono text-xs text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
                           >
+                            <Keycap inputId={inputId} />
                             <span>{INPUT_LABELS[inputId]}</span>
                             <button
                               type="button"

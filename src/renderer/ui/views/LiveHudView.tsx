@@ -24,7 +24,12 @@ import { workoutController } from "../../engine/workout-controller";
 import { useAppStore } from "../../store/app-store";
 import { useBleStore } from "../../store/ble-store";
 import { useWorkoutStore } from "../../store/workout-store";
-import { getKeycapLabel, Keycap, StatusDot } from "../components/Keycap";
+import {
+  getKeycapLabel,
+  getMappedInputId,
+  Keycap,
+  StatusDot,
+} from "../components/Keycap";
 import { WorkoutProfileChart } from "../components/WorkoutProfileChart";
 
 export function LiveHudView() {
@@ -118,11 +123,22 @@ export function LiveHudView() {
   const activeZone =
     powerWatts !== null && ftp > 0 ? getZoneForPower(powerWatts, ftp) : null;
 
-  const muteKey = getKeycapLabel(mappings, "ride", "TOGGLE_MUTE", "Y");
-  const hudModeKey = getKeycapLabel(mappings, "ride", "TOGGLE_HUD_MODE", "A");
+  const muteInput = getMappedInputId(mappings, "ride", "TOGGLE_MUTE", "Y");
+  const hudModeInput = getMappedInputId(
+    mappings,
+    "ride",
+    "TOGGLE_HUD_MODE",
+    "A",
+  );
+  const lapInput = getMappedInputId(mappings, "ride", "MARK_LAP", "Z");
+  const ergUpInput = getMappedInputId(mappings, "ride", "ERG_OFFSET_UP", "UP");
+  const ergDownInput = getMappedInputId(
+    mappings,
+    "ride",
+    "ERG_OFFSET_DOWN",
+    "DOWN",
+  );
   const lapKey = getKeycapLabel(mappings, "ride", "MARK_LAP", "Z");
-  const ergUpKey = getKeycapLabel(mappings, "ride", "ERG_OFFSET_UP", "▲");
-  const ergDownKey = getKeycapLabel(mappings, "ride", "ERG_OFFSET_DOWN", "▼");
 
   const isWorkoutActive =
     workoutStatus === "running" || workoutStatus === "paused";
@@ -315,7 +331,7 @@ export function LiveHudView() {
               <VolumeX strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
             )}
             <span>{audioEnabled ? "Audio" : "Stumm"}</span>
-            <Keycap>{muteKey}</Keycap>
+            <Keycap inputId={muteInput} />
           </button>
 
           <button
@@ -336,7 +352,7 @@ export function LiveHudView() {
                 <span>Cockpit</span>
               </>
             )}
-            <Keycap>{hudModeKey}</Keycap>
+            <Keycap inputId={hudModeInput} />
           </button>
         </div>
       </div>
@@ -635,10 +651,11 @@ export function LiveHudView() {
                 type="button"
                 onClick={() => workoutController.markLap()}
                 aria-label={`Runde markieren (${lapKey})`}
-                className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
                 title={`Runde markieren (${lapKey} / L)`}
               >
                 <Flag strokeWidth={1.5} className="h-4 w-4" />
+                <Keycap inputId={lapInput} />
               </button>
               <button
                 type="button"
@@ -794,8 +811,8 @@ export function LiveHudView() {
                   </div>
 
                   <span className="inline-flex items-center gap-1.5 text-[#a1a1a6]">
-                    <Keycap>{ergUpKey}</Keycap>
-                    <Keycap>{ergDownKey}</Keycap>
+                    <Keycap inputId={ergUpInput} />
+                    <Keycap inputId={ergDownInput} />
                     <span>für ±5 W · Schalten im ERG-Block gesperrt</span>
                   </span>
                 </>
