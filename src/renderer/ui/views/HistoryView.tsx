@@ -1,17 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity,
   ArrowLeft,
   ChevronRight,
-  Clock,
   Download,
-  Flag,
-  Flame,
-  History,
   Search,
   Trash2,
-  TrendingUp,
-  Zap,
 } from "lucide-react";
 import type {
   FtpHistoryRecord,
@@ -25,6 +18,7 @@ import {
   computeZoneDistribution,
 } from "../../engine/metrics";
 import { useAppStore } from "../../store/app-store";
+import { StatusDot } from "../components/Keycap";
 import {
   PowerDurationChart,
   type PdcUnit,
@@ -39,12 +33,19 @@ const TIMEFRAME_LABELS: Record<TimeframeKey, string> = {
   all: "Gesamt",
 };
 
+const FTP_SOURCE_LABELS: Record<string, string> = {
+  manual: "Manuell",
+  ramp: "Ramp-Test",
+  ftp20: "20-min-Test",
+};
+
 export function HistoryView() {
   const sessions = useAppStore((s) => s.sessions);
   const ftpHistory = useAppStore((s) => s.ftpHistory);
   const settings = useAppStore((s) => s.settings);
   const selectedSessionId = useAppStore((s) => s.selectedHistorySessionId);
   const setSelectedSessionId = useAppStore((s) => s.setSelectedHistorySessionId);
+  const setActiveView = useAppStore((s) => s.setActiveView);
   const deleteSession = useAppStore((s) => s.deleteSession);
 
   const [timeframe, setTimeframe] = useState<TimeframeKey>("all");
@@ -152,7 +153,7 @@ export function HistoryView() {
           type: "ok",
           text: res.filePath
             ? `FIT exportiert: ${res.filePath}`
-            : ".fit-Datei gespeichert.",
+            : ".fit-Datei gespeichert",
         });
       } else if (res.error) {
         setExportStatus({ type: "error", text: res.error });
@@ -194,10 +195,10 @@ export function HistoryView() {
       sprints.length > 0 || selectedSession.fatigueIndexPct !== null;
 
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="mx-auto max-w-360 space-y-6">
         {/* Top bar */}
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <button
               type="button"
               onClick={() => {
@@ -205,20 +206,19 @@ export function HistoryView() {
                 setConfirmDeleteId(null);
                 setExportStatus(null);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 ease-ui hover:text-ink-primary"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft strokeWidth={1.5} className="size-4" />
               <span>Zurück zur Übersicht</span>
             </button>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-[28px] leading-[1.15] font-medium text-ink-primary">
               {selectedSession.title}
             </h1>
-            <p className="text-xs text-zinc-400">
-              {new Date(selectedSession.startedAt).toLocaleString("de-CH")} · FTP
-              zum Trainingszeitpunkt:{" "}
-              <strong className="text-zinc-200">
+            <p className="font-mono text-xs tabular-nums text-ink-muted">
+              {new Date(selectedSession.startedAt).toLocaleString("de-CH")} · FTP{" "}
+              <span className="text-ink-secondary">
                 {selectedSession.ftpAtTime} W
-              </strong>
+              </span>
             </p>
           </div>
 
@@ -227,40 +227,40 @@ export function HistoryView() {
               type="button"
               disabled={exportingId === selectedSession.id}
               onClick={() => void handleExportFit(selectedSession.id)}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download strokeWidth={1.5} className="size-4" />
               <span>
                 {exportingId === selectedSession.id
-                  ? "Exportiert…"
+                  ? "Exportiert"
                   : ".fit exportieren"}
               </span>
             </button>
             {confirmDeleteId === selectedSession.id ? (
-              <div className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/50 px-2.5 py-1.5">
-                <span className="text-xs text-rose-200">Wirklich löschen?</span>
+              <div className="flex h-9 items-center gap-2 rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 px-3">
+                <span className="text-xs text-[#f3a3a6]">Löschen?</span>
                 <button
                   type="button"
                   onClick={() => void handleDeleteSession(selectedSession.id)}
-                  className="rounded bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-rose-500"
+                  className="h-7 rounded-sm bg-danger px-2.5 text-xs font-medium text-white hover:opacity-90"
                 >
-                  Ja
+                  Löschen
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteId(null)}
-                  className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-700"
+                  className="h-7 rounded-sm bg-surface-elevated px-2.5 text-xs text-ink-primary hover:bg-[#2c2c2f]"
                 >
-                  Nein
+                  Abbrechen
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => setConfirmDeleteId(selectedSession.id)}
-                className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-rose-500/50 hover:text-rose-300"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink-primary/8 bg-surface-card px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-[#e5484d]/40 hover:text-[#f3a3a6]"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 strokeWidth={1.5} className="size-4" />
                 <span>Löschen</span>
               </button>
             )}
@@ -269,17 +269,24 @@ export function HistoryView() {
 
         {exportStatus ? (
           <div
-            className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs ${
-              exportStatus.type === "ok"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+            role={exportStatus.type === "error" ? "alert" : "status"}
+            aria-live="polite"
+            className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
+              exportStatus.type === "error"
+                ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
+                : "border-ink-primary/8 bg-surface-card text-ink-primary"
             }`}
           >
-            <span className="truncate">{exportStatus.text}</span>
+            <span className="inline-flex min-w-0 items-center gap-2 truncate">
+              <StatusDot
+                tone={exportStatus.type === "ok" ? "positive" : "negative"}
+              />
+              <span className="truncate">{exportStatus.text}</span>
+            </span>
             <button
               type="button"
               onClick={() => setExportStatus(null)}
-              className="ml-3 text-[11px] opacity-75 hover:opacity-100"
+              className="ml-3 h-7 rounded-md px-2 text-xs text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary"
             >
               Schliessen
             </button>
@@ -287,7 +294,7 @@ export function HistoryView() {
         ) : null}
 
         {/* KPI Grid */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <KpiCard
             label="Dauer"
             value={formatDuration(selectedSession.durationSec)}
@@ -303,7 +310,6 @@ export function HistoryView() {
           <KpiCard
             label="Normalized Power"
             value={normalizedPower !== null ? `${normalizedPower} W` : "—"}
-            accent="text-sky-300"
           />
           <KpiCard
             label="Peak 1 / 5 / 10 s"
@@ -320,7 +326,7 @@ export function HistoryView() {
                   }`
                 : "—"
             }
-            accent="text-amber-300"
+            accent="text-accent"
           />
           <KpiCard
             label="Ø Herzfrequenz"
@@ -329,7 +335,6 @@ export function HistoryView() {
                 ? `${Math.round(selectedSession.avgHr)} BPM`
                 : "—"
             }
-            accent="text-rose-300"
           />
           <KpiCard
             label="Ø Trittfrequenz"
@@ -342,7 +347,6 @@ export function HistoryView() {
           <KpiCard
             label="Max Drehmoment"
             value={maxTorqueNm !== null ? `${maxTorqueNm.toFixed(1)} Nm` : "—"}
-            accent="text-orange-300"
           />
           {showFatigue ? (
             <KpiCard
@@ -352,116 +356,134 @@ export function HistoryView() {
                   ? `${selectedSession.fatigueIndexPct.toFixed(1)} %`
                   : "—"
               }
-              accent="text-rose-300"
             />
           ) : null}
           {selectedSession.summary?.ftpEstimate ? (
             <KpiCard
               label="FTP-Schätzung"
               value={`${selectedSession.summary.ftpEstimate.watts} W`}
-              accent="text-emerald-300"
+              accent="text-positive"
             />
           ) : null}
         </div>
 
         {/* Telemetry Chart */}
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-100">
-            <Activity className="h-4 w-4 text-amber-400" />
-            <span>Trainingsverlauf (1 Hz)</span>
+        <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
+          <div className="mb-4 text-sm font-medium text-ink-primary">
+            Trainingsverlauf (1 Hz)
           </div>
           {loadingSamples ? (
-            <div className="flex h-44 items-center justify-center text-xs text-zinc-500">
-              Lade Telemetriedaten…
+            <div className="flex h-48 items-center justify-center text-xs text-ink-muted">
+              Lade Telemetriedaten
             </div>
           ) : (
             <SessionTelemetryChart
               samples={detailSamples}
               sprints={sprints}
               laps={laps}
+              height={280}
             />
           )}
         </section>
 
-        {/* Session PDC vs All-Time Best */}
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-              <Zap className="h-4 w-4 text-amber-400" />
-              <span>Power-Duration-Curve: Einheit vs. All-Time Best</span>
-            </div>
-            <UnitToggle unit={pdcUnit} onChange={setPdcUnit} />
-          </div>
-          <PowerDurationChart
-            primaryPdc={sessionPdc}
-            referencePdc={allTimeBestWatts}
-            unit={pdcUnit}
-            weightKg={weightKg}
-            ftpWatts={selectedSession.ftpAtTime || ftpWatts}
-            primaryLabel="Diese Einheit"
-            referenceLabel="All-Time Best"
-          />
-        </section>
-
-        {/* Zone Distribution */}
-        {detailSamples.length > 0 ? (
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                <Clock className="h-4 w-4 text-sky-400" />
-                <span>Zonenverteilung (Basis: {selectedSession.ftpAtTime} W FTP)</span>
+        {/* Asymmetric PDC + Zone Distribution */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-7">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm font-medium text-ink-primary">
+                Power-Duration-Curve vs. All-Time Best
               </div>
+              <UnitToggle unit={pdcUnit} onChange={setPdcUnit} />
             </div>
-            <div className="space-y-2">
-              {zoneDist.map((z) => (
-                <div
-                  key={z.zone}
-                  className="grid grid-cols-[56px_150px_1fr_56px_64px] items-center gap-3 text-xs"
-                >
-                  <span className="font-bold text-zinc-200">{z.shortLabel}</span>
-                  <span className="truncate text-zinc-400">{z.name}</span>
-                  <div className="h-3 overflow-hidden rounded-full bg-zinc-800/90">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(100, z.pct)}%`,
-                        backgroundColor: z.barColor,
-                      }}
-                    />
-                  </div>
-                  <span className="tabular-nums text-right text-zinc-300">
-                    {formatDuration(z.seconds)}
-                  </span>
-                  <span className="tabular-nums text-right text-zinc-500">
-                    {z.pct.toFixed(1)} %
-                  </span>
-                </div>
-              ))}
-            </div>
+            <PowerDurationChart
+              primaryPdc={sessionPdc}
+              referencePdc={allTimeBestWatts}
+              unit={pdcUnit}
+              weightKg={weightKg}
+              ftpWatts={selectedSession.ftpAtTime || ftpWatts}
+              height={260}
+              primaryLabel="Diese Einheit"
+              referenceLabel="All-Time Best"
+            />
           </section>
-        ) : null}
+
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-5">
+            <div className="mb-4 flex items-baseline justify-between gap-2">
+              <div className="text-sm font-medium text-ink-primary">
+                Zonenverteilung
+              </div>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
+                FTP {selectedSession.ftpAtTime} W
+              </span>
+            </div>
+            {detailSamples.length > 0 ? (
+              <div className="space-y-3">
+                {zoneDist.map((z) => (
+                  <div
+                    key={z.zone}
+                    className="grid grid-cols-[28px_1fr_52px_52px] items-center gap-3 text-xs"
+                  >
+                    <span className="font-mono font-medium text-ink-primary">
+                      {z.shortLabel}
+                    </span>
+                    <div className="space-y-1">
+                      <div className="truncate text-ink-secondary">{z.name}</div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-sm bg-surface-elevated">
+                        <div
+                          className="size-full origin-left rounded-sm transition-transform duration-150 ease-ui"
+                          style={{
+                            transform: `scaleX(${Math.min(1, z.pct / 100)})`,
+                            backgroundColor: z.barColor,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <span className="text-right font-mono tabular-nums text-ink-primary">
+                      {formatDuration(z.seconds)}
+                    </span>
+                    <span className="text-right font-mono tabular-nums text-ink-muted">
+                      {z.pct.toFixed(1)} %
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-ink-muted">
+                Keine Samples für die Zonenverteilung vorhanden
+              </div>
+            )}
+          </section>
+        </div>
 
         {/* Sprints table */}
         {sprints.length > 0 ? (
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-100">
-              <Flame className="h-4 w-4 text-orange-400" />
-              <span>Sprints &amp; Explosivität ({sprints.length})</span>
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
+            <div className="mb-4 flex items-baseline gap-2">
+              <span className="text-sm font-medium text-ink-primary">
+                Sprints &amp; Explosivität
+              </span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
+                {sprints.length}
+              </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                   <tr>
-                    <th className="py-2 pr-3">#</th>
-                    <th className="py-2 pr-3">Bezeichnung</th>
-                    <th className="py-2 pr-3 text-right">Start</th>
-                    <th className="py-2 pr-3 text-right">Peak</th>
-                    <th className="py-2 pr-3 text-right">vs. Sprint 1</th>
-                    <th className="py-2 pr-3 text-right">Time-to-Peak</th>
-                    <th className="py-2 text-right">Dauer</th>
+                    <th className="py-2 pr-3 font-normal">#</th>
+                    <th className="py-2 pr-3 font-normal">Bezeichnung</th>
+                    <th className="py-2 pr-3 text-right font-normal">Start</th>
+                    <th className="py-2 pr-3 text-right font-normal">Peak</th>
+                    <th className="py-2 pr-3 text-right font-normal">
+                      vs. Sprint 1
+                    </th>
+                    <th className="py-2 pr-3 text-right font-normal">
+                      Time-to-Peak
+                    </th>
+                    <th className="py-2 text-right font-normal">Dauer</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/70">
+                <tbody className="divide-y divide-ink-primary/6">
                   {sprints.map((sp) => {
                     const dropPct =
                       firstSprintPeak > 0
@@ -470,41 +492,41 @@ export function HistoryView() {
                         : 0;
                     return (
                       <tr key={sp.index}>
-                        <td className="tabular-nums py-2 pr-3 text-zinc-500">
+                        <td className="py-3 pr-3 font-mono tabular-nums text-ink-muted">
                           {sp.index}
                         </td>
-                        <td className="py-2 pr-3 font-medium text-zinc-200">
+                        <td className="py-3 pr-3 font-medium text-ink-primary">
                           {sp.label ?? `Sprint ${sp.index}`}
                         </td>
-                        <td className="tabular-nums py-2 pr-3 text-right text-zinc-400">
+                        <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                           {sp.startElapsedSec !== undefined
                             ? formatDuration(sp.startElapsedSec)
                             : "—"}
                         </td>
-                        <td className="tabular-nums py-2 pr-3 text-right font-semibold text-amber-300">
+                        <td className="py-3 pr-3 text-right font-mono font-medium tabular-nums text-accent">
                           {sp.peakWatts} W
                         </td>
                         <td
-                          className={`tabular-nums py-2 pr-3 text-right ${
+                          className={`py-3 pr-3 text-right font-mono tabular-nums ${
                             sp.index === 1
-                              ? "text-zinc-500"
+                              ? "text-ink-muted"
                               : dropPct < -5
-                                ? "text-rose-300"
+                                ? "text-danger-text"
                                 : dropPct > 0
-                                  ? "text-emerald-300"
-                                  : "text-zinc-300"
+                                  ? "text-positive"
+                                  : "text-ink-secondary"
                           }`}
                         >
                           {sp.index === 1
                             ? "Basis"
                             : `${dropPct > 0 ? "+" : ""}${dropPct.toFixed(1)} %`}
                         </td>
-                        <td className="tabular-nums py-2 pr-3 text-right text-zinc-300">
+                        <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                           {sp.timeToPeakSec !== null
                             ? `${sp.timeToPeakSec} s`
                             : "—"}
                         </td>
-                        <td className="tabular-nums py-2 text-right text-zinc-400">
+                        <td className="py-3 text-right font-mono tabular-nums text-ink-muted">
                           {sp.durationSec} s
                         </td>
                       </tr>
@@ -518,22 +540,24 @@ export function HistoryView() {
 
         {/* Manual laps */}
         {laps.length > 0 ? (
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-100">
-              <Flag className="h-4 w-4 text-emerald-400" />
-              <span>Manuelle Runden-Marker ({laps.length})</span>
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
+            <div className="mb-4 flex items-baseline gap-2">
+              <span className="text-sm font-medium text-ink-primary">
+                Manuelle Runden-Marker
+              </span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
+                {laps.length}
+              </span>
             </div>
             <div className="flex flex-wrap gap-2">
               {laps.map((lap) => (
                 <div
                   key={lap.index}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1.5 text-xs tabular-nums"
+                  className="rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 py-2 font-mono text-xs tabular-nums"
                 >
-                  <span className="font-semibold text-emerald-300">
-                    Lap {lap.index}
-                  </span>
-                  <span className="mx-1.5 text-zinc-600">·</span>
-                  <span className="text-zinc-300">
+                  <span className="text-ink-primary">Lap {lap.index}</span>
+                  <span className="mx-2 text-ink-primary/20">·</span>
+                  <span className="text-ink-muted">
                     {formatDuration(lap.elapsedSec)}
                   </span>
                 </div>
@@ -547,135 +571,204 @@ export function HistoryView() {
 
   // Overview View
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-white">
-            Historie, PDC &amp; Export
-          </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Power-Duration-Curve mit Radball-Fokus (5 s – 7 min), Detailanalyse
-            und direkter .fit-Export.
-          </p>
-        </div>
+    <div className="mx-auto max-w-360 space-y-6">
+      <div>
+        <h1 className="text-[28px] leading-[1.15] font-medium text-ink-primary">
+          Historie
+        </h1>
+        <p className="mt-1 text-sm text-ink-secondary">
+          Power-Duration-Curve, Einheiten und FTP-Verlauf
+        </p>
+      </div>
 
-        <div className="flex flex-wrap gap-2">
-          <StatChip label="Einheiten" value={String(sessions.length)} />
-          <StatChip
-            label="Trainingszeit"
-            value={formatDuration(totalTrainingSec)}
-          />
-          <StatChip label="Aktuelle FTP" value={`${ftpWatts} W`} accent="text-amber-300" />
-        </div>
+      {/* Compact 3-stat row */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Einheiten" value={String(sessions.length)} />
+        <StatCard
+          label="Trainingszeit"
+          value={formatDuration(totalTrainingSec)}
+        />
+        <StatCard
+          label="Aktuelle FTP"
+          value={`${ftpWatts} W`}
+          accent="text-accent"
+        />
       </div>
 
       {exportStatus ? (
         <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs ${
-            exportStatus.type === "ok"
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+          role={exportStatus.type === "error" ? "alert" : "status"}
+          aria-live="polite"
+          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
+            exportStatus.type === "error"
+              ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
+              : "border-ink-primary/8 bg-surface-card text-ink-primary"
           }`}
         >
-          <span className="truncate">{exportStatus.text}</span>
+          <span className="inline-flex min-w-0 items-center gap-2 truncate">
+            <StatusDot
+              tone={exportStatus.type === "ok" ? "positive" : "negative"}
+            />
+            <span className="truncate">{exportStatus.text}</span>
+          </span>
           <button
             type="button"
             onClick={() => setExportStatus(null)}
-            className="ml-3 text-[11px] opacity-75 hover:opacity-100"
+            className="ml-3 h-7 rounded-md px-2 text-xs text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary"
           >
             Schliessen
           </button>
         </div>
       ) : null}
 
-      {/* Aggregate Power-Duration-Curve */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-            <Zap className="h-4 w-4 text-amber-400" />
-            <span>Power-Duration-Curve</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
-              {(["30d", "90d", "all"] as TimeframeKey[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setTimeframe(key)}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    timeframe === key
-                      ? "bg-amber-500 text-zinc-950"
-                      : "text-zinc-400 hover:text-zinc-100"
-                  }`}
-                >
-                  {TIMEFRAME_LABELS[key]}
-                </button>
-              ))}
+      {/* Asymmetric data row: Main PDC chart + narrow FTP history */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm font-medium text-ink-primary">
+              Power-Duration-Curve
             </div>
-            <UnitToggle unit={pdcUnit} onChange={setPdcUnit} />
-          </div>
-        </div>
 
-        <PowerDurationChart
-          primaryPdc={timeframeBestWatts}
-          primaryMeta={timeframeBestEntries}
-          unit={pdcUnit}
-          weightKg={weightKg}
-          ftpWatts={ftpWatts}
-          primaryLabel={`Bestwerte (${TIMEFRAME_LABELS[timeframe]})`}
-        />
-      </section>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-lg border border-ink-primary/8 bg-surface-sunken p-1 text-xs">
+                {(["30d", "90d", "all"] as TimeframeKey[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setTimeframe(key)}
+                    className={`rounded-sm px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
+                      timeframe === key
+                        ? "bg-surface-elevated text-ink-primary"
+                        : "text-ink-secondary hover:text-ink-primary"
+                    }`}
+                  >
+                    {TIMEFRAME_LABELS[key]}
+                  </button>
+                ))}
+              </div>
+              <UnitToggle unit={pdcUnit} onChange={setPdcUnit} />
+            </div>
+          </div>
+
+          <PowerDurationChart
+            primaryPdc={timeframeBestWatts}
+            primaryMeta={timeframeBestEntries}
+            unit={pdcUnit}
+            weightKg={weightKg}
+            ftpWatts={ftpWatts}
+            height={280}
+            primaryLabel={`Bestwerte (${TIMEFRAME_LABELS[timeframe]})`}
+          />
+        </section>
+
+        <section className="flex flex-col rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-4">
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <span className="text-sm font-medium text-ink-primary">
+              FTP-Verlauf
+            </span>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
+              {ftpHistory.length}
+            </span>
+          </div>
+
+          {ftpHistory.length === 0 ? (
+            <div className="text-xs text-ink-muted">
+              Noch keine FTP-Einträge vorhanden
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col gap-4">
+              {ftpHistory.length >= 2 ? (
+                <FtpSparkline entries={ftpHistory} />
+              ) : null}
+              <div className="max-h-60 divide-y divide-ink-primary/6 overflow-y-auto">
+                {ftpHistory.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-mono tabular-nums text-ink-secondary">
+                        {new Date(entry.recordedAt).toLocaleDateString("de-CH")}
+                      </div>
+                      <div className="text-ink-muted">
+                        {FTP_SOURCE_LABELS[entry.source] ?? entry.source}
+                      </div>
+                    </div>
+                    <span className="font-mono text-sm font-medium tabular-nums text-ink-primary">
+                      {entry.ftpWatts} W
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Sessions list */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
+      <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-            <History className="h-4 w-4 text-sky-400" />
-            <span>Absolvierte Einheiten ({filteredSessions.length})</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-sm font-medium text-ink-primary">
+              Absolvierte Einheiten
+            </span>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
+              {filteredSessions.length}
+            </span>
           </div>
 
           {sessions.length > 0 ? (
-            <label className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-400 focus-within:border-amber-500/60">
-              <Search className="h-3.5 w-3.5" />
+            <label className="flex h-8 items-center gap-2 rounded-lg border border-ink-primary/35 bg-surface-canvas px-2.5 text-xs text-ink-secondary">
+              <Search strokeWidth={1.5} className="size-4" />
               <input
                 type="text"
+                aria-label="Einheiten durchsuchen"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Einheit suchen…"
-                className="w-40 bg-transparent text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+                placeholder="Suchen"
+                className="w-40 bg-transparent text-ink-primary placeholder:text-ink-muted"
               />
             </label>
           ) : null}
         </div>
 
         {sessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 py-10 text-center text-sm text-zinc-500">
-            Noch keine Sessions aufgezeichnet. Starte ein Workout unter{" "}
-            <strong className="text-zinc-300">Workouts</strong>, um eine Einheit
-            im 1-Hz-Raster aufzuzeichnen.
+          <div className="space-y-4 rounded-xl border border-dashed border-ink-primary/[0.14] py-12 text-center">
+            <div className="text-sm text-ink-secondary">
+              Noch keine Einheiten aufgezeichnet. Starte ein Workout, um deine
+              Leistung im 1-Hz-Raster zu analysieren.
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveView("workouts")}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color] duration-150 hover:bg-white"
+            >
+              <span>Zu den Workouts</span>
+            </button>
           </div>
         ) : filteredSessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 py-8 text-center text-xs text-zinc-500">
-            Keine Einheit passt zu „{searchQuery}“.
+          <div className="rounded-xl border border-dashed border-ink-primary/10 py-10 text-center text-xs text-ink-muted">
+            Keine Einheit passt zu „{searchQuery}“
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+              <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                 <tr>
-                  <th className="py-2 pr-4">Einheit</th>
-                  <th className="py-2 pr-3 text-right">Dauer</th>
-                  <th className="py-2 pr-3 text-right">Ø W</th>
-                  <th className="py-2 pr-3 text-right">Peak 1/5/10 s</th>
-                  <th className="py-2 pr-3 text-right">Ø HR</th>
-                  <th className="py-2 pr-3 text-right">Fatigue</th>
-                  <th className="py-2 text-right">Aktionen</th>
+                  <th className="py-2 pr-4 font-normal">Einheit</th>
+                  <th className="py-2 pr-3 text-right font-normal">Dauer</th>
+                  <th className="py-2 pr-3 text-right font-normal">Ø W</th>
+                  <th className="py-2 pr-3 text-right font-normal">
+                    Peak 1 / 5 / 10 s
+                  </th>
+                  <th className="py-2 pr-3 text-right font-normal">Ø HR</th>
+                  <th className="py-2 pr-3 text-right font-normal">Fatigue</th>
+                  <th className="py-2 text-right font-normal">Aktionen</th>
                 </tr>
               </thead>
               <tbody
                 data-nav-zone="history-list"
-                className="divide-y divide-zinc-800/70"
+                className="divide-y divide-ink-primary/6"
               >
                 {filteredSessions.map((session) => (
                   <tr
@@ -688,6 +781,7 @@ export function HistoryView() {
                       setSelectedSessionId(session.id);
                     }}
                     onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         setExportStatus(null);
@@ -695,26 +789,29 @@ export function HistoryView() {
                         setSelectedSessionId(session.id);
                       }
                     }}
-                    className="cursor-pointer transition hover:bg-zinc-800/40"
+                    className="cursor-pointer transition-colors duration-150 ease-ui hover:bg-surface-elevated/70"
                   >
-                    <td className="py-2.5 pr-4">
-                      <div className="flex items-center gap-1.5 font-medium text-zinc-100">
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-1.5 font-medium text-ink-primary">
                         <span>{session.title}</span>
-                        <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                        <ChevronRight
+                          strokeWidth={1.5}
+                          className="size-4 text-ink-muted"
+                        />
                       </div>
-                      <div className="text-[11px] text-zinc-500">
+                      <div className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">
                         {new Date(session.startedAt).toLocaleString("de-CH")}
                       </div>
                     </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right text-zinc-300">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                       {formatDuration(session.durationSec)}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right font-semibold text-zinc-100">
+                    <td className="py-3 pr-3 text-right font-mono font-medium tabular-nums text-ink-primary">
                       {session.avgPower !== null
                         ? `${Math.round(session.avgPower)} W`
                         : "—"}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right text-amber-300">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-accent">
                       {session.maxPower1s !== null
                         ? `${Math.round(session.maxPower1s)} / ${
                             session.maxPower5s !== null
@@ -727,18 +824,18 @@ export function HistoryView() {
                           }`
                         : "—"}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right text-rose-300">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                       {session.avgHr !== null
                         ? `${Math.round(session.avgHr)} BPM`
                         : "—"}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right text-zinc-300">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                       {session.fatigueIndexPct !== null
                         ? `${session.fatigueIndexPct.toFixed(1)} %`
                         : "—"}
                     </td>
                     <td
-                      className="py-2.5 text-right"
+                      className="py-3 text-right"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="inline-flex items-center justify-end gap-1.5">
@@ -746,10 +843,10 @@ export function HistoryView() {
                           type="button"
                           disabled={exportingId === session.id}
                           onClick={(e) => void handleExportFit(session.id, e)}
-                          className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] font-medium text-amber-200 transition hover:border-amber-500/50 hover:bg-amber-500/15 disabled:opacity-60"
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-ink-primary/8 bg-surface-canvas px-2 font-mono text-xs text-ink-primary transition-[border-color,background-color] duration-150 ease-ui hover:border-ink-primary/18 hover:bg-surface-elevated disabled:opacity-50"
                           title="Als .fit exportieren"
                         >
-                          <Download className="h-3 w-3" />
+                          <Download strokeWidth={1.5} className="size-4 text-ink-muted" />
                           <span>.fit</span>
                         </button>
                         {confirmDeleteId === session.id ? (
@@ -757,26 +854,27 @@ export function HistoryView() {
                             <button
                               type="button"
                               onClick={() => void handleDeleteSession(session.id)}
-                              className="rounded bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-500"
+                              className="h-7 rounded-md bg-danger px-2.5 text-xs font-medium text-white hover:opacity-90"
                             >
-                              OK
+                              Löschen
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded bg-zinc-800 px-2 py-1 text-[11px] text-zinc-300 hover:bg-zinc-700"
+                              className="h-7 rounded-md bg-surface-elevated px-2.5 text-xs text-ink-primary hover:bg-[#2c2c2f]"
                             >
-                              ×
+                              Abbrechen
                             </button>
                           </>
                         ) : (
                           <button
                             type="button"
+                            aria-label={`Einheit ${session.title} löschen`}
                             onClick={() => setConfirmDeleteId(session.id)}
-                            className="rounded-md border border-zinc-800 bg-zinc-950 p-1 text-zinc-500 transition hover:border-rose-500/40 hover:text-rose-300"
+                            className="flex size-7 items-center justify-center rounded-md border border-ink-primary/10 bg-surface-canvas text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-[#e5484d]/45 hover:text-[#f3a3a6]"
                             title="Einheit löschen"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 strokeWidth={1.5} className="size-4" />
                           </button>
                         )}
                       </div>
@@ -785,54 +883,6 @@ export function HistoryView() {
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-      </section>
-
-      {/* FTP History with Sparkline */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-        <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-zinc-100">
-          <TrendingUp className="h-4 w-4 text-amber-400" />
-          <span>FTP-Verlauf ({ftpHistory.length})</span>
-        </div>
-
-        {ftpHistory.length === 0 ? (
-          <div className="text-sm text-zinc-500">
-            Noch keine FTP-Einträge vorhanden.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {ftpHistory.length >= 2 ? (
-              <FtpSparkline entries={ftpHistory} />
-            ) : null}
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-500">
-                  <tr>
-                    <th className="py-2 pr-4">Datum</th>
-                    <th className="py-2 pr-4">FTP</th>
-                    <th className="py-2">Quelle</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800/70">
-                  {ftpHistory.map((entry) => (
-                    <tr key={entry.id}>
-                      <td className="py-2.5 pr-4 text-zinc-300">
-                        {new Date(entry.recordedAt).toLocaleString("de-CH")}
-                      </td>
-                      <td className="tabular-nums py-2.5 pr-4 font-semibold text-amber-300">
-                        {entry.ftpWatts} W
-                      </td>
-                      <td className="py-2.5">
-                        <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs uppercase text-zinc-300">
-                          {entry.source}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
         )}
       </section>
@@ -848,14 +898,14 @@ function UnitToggle({
   onChange: (next: PdcUnit) => void;
 }) {
   return (
-    <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
+    <div className="flex rounded-lg border border-ink-primary/8 bg-surface-sunken p-1 text-xs">
       <button
         type="button"
         onClick={() => onChange("watts")}
-        className={`rounded-md px-2.5 py-1 font-medium transition ${
+        className={`rounded-sm px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
           unit === "watts"
-            ? "bg-zinc-800 text-white"
-            : "text-zinc-400 hover:text-zinc-100"
+            ? "bg-surface-elevated text-ink-primary"
+            : "text-ink-secondary hover:text-ink-primary"
         }`}
       >
         Watt
@@ -863,10 +913,10 @@ function UnitToggle({
       <button
         type="button"
         onClick={() => onChange("wkg")}
-        className={`rounded-md px-2.5 py-1 font-medium transition ${
+        className={`rounded-sm px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
           unit === "wkg"
-            ? "bg-zinc-800 text-white"
-            : "text-zinc-400 hover:text-zinc-100"
+            ? "bg-surface-elevated text-ink-primary"
+            : "text-ink-secondary hover:text-ink-primary"
         }`}
       >
         W/kg
@@ -875,21 +925,23 @@ function UnitToggle({
   );
 }
 
-function StatChip({
+function StatCard({
   label,
   value,
-  accent = "text-white",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-right">
-      <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-        {label}
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-card p-5">
+      <div className="text-xs text-ink-muted">{label}</div>
+      <div
+        className={`mt-2 font-mono text-[28px] leading-none font-medium tabular-nums ${accent}`}
+      >
+        {value}
       </div>
-      <div className={`tabular-nums text-sm font-bold ${accent}`}>{value}</div>
     </div>
   );
 }
@@ -897,16 +949,18 @@ function StatChip({
 function KpiCard({
   label,
   value,
-  accent = "text-white",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 px-3.5 py-3">
-      <div className="text-[11px] text-zinc-500">{label}</div>
-      <div className={`tabular-nums mt-1 text-lg font-bold ${accent}`}>
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-card p-4">
+      <div className="text-xs text-ink-muted">{label}</div>
+      <div
+        className={`mt-1.5 font-mono text-xl leading-none font-medium tabular-nums ${accent}`}
+      >
         {value}
       </div>
     </div>
@@ -915,17 +969,18 @@ function KpiCard({
 
 function FtpSparkline({ entries }: { entries: FtpHistoryRecord[] }) {
   const ordered = [...entries].sort((a, b) => a.recordedAt - b.recordedAt);
-  const w = 640;
-  const h = 84;
-  const padX = 20;
-  const padY = 14;
+  const w = 360;
+  const h = 112;
+  const padX = 24;
+  const padY = 20;
   const minW = Math.min(...ordered.map((e) => e.ftpWatts)) - 10;
   const maxW = Math.max(...ordered.map((e) => e.ftpWatts)) + 10;
   const range = Math.max(10, maxW - minW);
 
   const pts = ordered.map((e, i) => {
     const x =
-      padX + (ordered.length === 1 ? 0 : (i / (ordered.length - 1)) * (w - padX * 2));
+      padX +
+      (ordered.length === 1 ? 0 : (i / (ordered.length - 1)) * (w - padX * 2));
     const y = padY + (1 - (e.ftpWatts - minW) / range) * (h - padY * 2);
     return { x, y, entry: e };
   });
@@ -935,24 +990,45 @@ function FtpSparkline({ entries }: { entries: FtpHistoryRecord[] }) {
     .join(" ");
 
   return (
-    <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-3 py-2">
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full">
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-sunken p-3">
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-28 w-full">
+        {[0, 0.5, 1].map((t) => {
+          const y = padY + t * (h - padY * 2);
+          return (
+            <line
+              key={t}
+              x1={padX}
+              x2={w - padX}
+              y1={y}
+              y2={y}
+              stroke="rgba(237,237,237,0.06)"
+              strokeWidth={1}
+            />
+          );
+        })}
         <path
           d={path}
           fill="none"
-          stroke="#fbbf24"
-          strokeWidth={2.2}
+          stroke="#eab308"
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         {pts.map((p) => (
           <g key={p.entry.id}>
-            <circle cx={p.x} cy={p.y} r={3.5} fill="#f59e0b" stroke="#09090b" strokeWidth={1.5} />
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={3.5}
+              fill="#eab308"
+              stroke="#0f0f10"
+              strokeWidth={1.5}
+            />
             <text
               x={p.x}
-              y={p.y - 7}
+              y={p.y - 8}
               textAnchor="middle"
-              className="fill-amber-200 text-[9px] font-semibold tabular-nums"
+              className="fill-ink-primary font-mono text-[12px] font-medium tabular-nums"
             >
               {p.entry.ftpWatts}
             </text>

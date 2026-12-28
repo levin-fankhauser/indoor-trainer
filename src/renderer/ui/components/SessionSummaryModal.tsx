@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { CheckCircle2, Download, Flame, History, Trophy, X, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, Download, History, X } from "lucide-react";
 import { computeTrainingZones } from "@shared/training-zones";
 import { formatDuration } from "@shared/workout-presets";
 import { workoutController } from "../../engine/workout-controller";
 import { useAppStore } from "../../store/app-store";
 import { useWorkoutStore } from "../../store/workout-store";
+import { Modal } from "./Modal";
 
 export function SessionSummaryModal() {
   const completedSummary = useWorkoutStore((s) => s.completedSummary);
@@ -13,11 +14,17 @@ export function SessionSummaryModal() {
     (s) => s.setSelectedHistorySessionId,
   );
   const [applying, setApplying] = useState(false);
+  const [ftpDeclined, setFtpDeclined] = useState(false);
   const [exportingFit, setExportingFit] = useState(false);
   const [exportMessage, setExportMessage] = useState<{
     type: "ok" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    setFtpDeclined(false);
+    setExportMessage(null);
+  }, [completedSummary?.sessionId]);
 
   if (!completedSummary) return null;
 
@@ -61,7 +68,7 @@ export function SessionSummaryModal() {
       if (res.saved) {
         setExportMessage({
           type: "ok",
-          text: ".fit-Datei gespeichert.",
+          text: ".fit-Datei gespeichert",
         });
       } else if (res.error) {
         setExportMessage({ type: "error", text: res.error });
@@ -77,29 +84,31 @@ export function SessionSummaryModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open={Boolean(completedSummary)}
+      onClose={handleClose}
+      labelledBy="session-summary-title"
+      maxWidthClass="max-w-2xl"
+      zIndexClass="z-50"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl">
-        <div className="flex items-start justify-between border-b border-zinc-800 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-              <Trophy className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-white">Session abgeschlossen</h2>
-              <p className="text-xs text-zinc-400">{title}</p>
-            </div>
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-ink-primary/12 bg-surface-card">
+        <div className="flex items-start justify-between border-b border-ink-primary/8 px-6 py-4">
+          <div>
+            <h2
+              id="session-summary-title"
+              className="text-lg font-medium text-ink-primary"
+            >
+              Einheit abgeschlossen
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-secondary">{title}</p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+            className="rounded-lg p-1.5 text-ink-secondary transition-colors duration-150 ease-ui hover:bg-surface-elevated hover:text-ink-primary"
             aria-label="Schliessen"
           >
-            <X className="h-5 w-5" />
+            <X strokeWidth={1.5} className="size-4" />
           </button>
         </div>
 
@@ -121,7 +130,7 @@ export function SessionSummaryModal() {
                   ? `${Math.round(result.maxPower1s)} W`
                   : "—"
               }
-              accent="text-amber-300"
+              accent="text-accent"
             />
             <KpiTile
               label="Peak 5 s"
@@ -130,7 +139,6 @@ export function SessionSummaryModal() {
                   ? `${Math.round(result.maxPower5s)} W`
                   : "—"
               }
-              accent="text-orange-300"
             />
             <KpiTile
               label="Peak 10 s"
@@ -165,54 +173,63 @@ export function SessionSummaryModal() {
                     ? `${result.fatigueIndexPct.toFixed(1)} %`
                     : "—"
                 }
-                accent="text-rose-300"
               />
             ) : null}
           </div>
 
           {ftpTestType && !ftpEstimate ? (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-xs text-zinc-400">
+            <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas px-4 py-3 text-xs text-ink-secondary">
               Kein FTP-Wert berechnet:{" "}
               {ftpTestType === "ramp"
-                ? "Es wurde keine vollständige 60-s-Stufe (bzw. ≥ 30 s in der ersten Stufe) aufgezeichnet."
-                : "Im 20-Minuten-Testblock wurden weniger als 60 Sekunden aufgezeichnet."}
+                ? "Es wurde keine vollständige 60-s-Stufe (bzw. ≥ 30 s in der ersten Stufe) aufgezeichnet"
+                : "Im 20-Minuten-Testblock wurden weniger als 60 Sekunden aufgezeichnet"}
             </div>
           ) : null}
 
           {ftpEstimate ? (
-            <section className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <section className="rounded-xl border border-accent/35 bg-surface-canvas p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
-                    <Zap className="h-4 w-4" />
-                    <span>FTP-Testergebnis</span>
+                  <div className="text-xs font-medium text-accent">
+                    FTP-Testergebnis
                   </div>
-                  <div className="mt-1 flex items-baseline gap-3">
-                    <span className="tabular-nums text-3xl font-bold text-white">
+                  <div className="mt-1.5 flex items-baseline gap-3">
+                    <span className="font-mono text-3xl leading-none font-medium tabular-nums text-ink-primary">
                       {ftpEstimate.watts} W
                     </span>
                     <span
-                      className={`tabular-nums text-sm font-semibold ${
+                      className={`font-mono text-xs font-medium tabular-nums ${
                         ftpDelta > 0
-                          ? "text-emerald-400"
+                          ? "text-positive"
                           : ftpDelta < 0
-                            ? "text-rose-400"
-                            : "text-zinc-400"
+                            ? "text-danger-text"
+                            : "text-ink-secondary"
                       }`}
                     >
                       {ftpDelta > 0 ? "+" : ""}
-                      {ftpDelta} W (bisher {oldFtpWatts} W)
+                      {ftpDelta} W vs. {oldFtpWatts} W
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-amber-100/80">
+                  <p className="mt-1.5 text-xs text-ink-secondary">
                     {ftpEstimate.detail}
                   </p>
                 </div>
 
                 {ftpApplied ? (
-                  <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/20 px-3 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/40">
-                    <CheckCircle2 className="h-4 w-4" />
+                  <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-positive/30 bg-positive/10 px-3 text-xs font-medium text-positive">
+                    <CheckCircle2 strokeWidth={1.5} className="size-4" />
                     <span>Neue FTP übernommen</span>
+                  </div>
+                ) : ftpDeclined ? (
+                  <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink-primary/12 bg-surface-card px-3 text-xs text-ink-secondary">
+                    <span>Alte FTP ({oldFtpWatts} W) beibehalten</span>
+                    <button
+                      type="button"
+                      onClick={() => setFtpDeclined(false)}
+                      className="font-medium text-ink-primary hover:underline"
+                    >
+                      Ändern
+                    </button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -220,48 +237,48 @@ export function SessionSummaryModal() {
                       type="button"
                       disabled={applying}
                       onClick={() => void handleApplyFtp()}
-                      className="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+                      className="h-9 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:opacity-50"
                     >
-                      {applying ? "Speichert…" : "Neuen FTP übernehmen"}
+                      {applying ? "Speichert" : "Neue FTP übernehmen"}
                     </button>
                     <button
                       type="button"
-                      onClick={handleClose}
-                      className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+                      onClick={() => setFtpDeclined(true)}
+                      className="h-9 rounded-lg border border-ink-primary/10 bg-surface-card px-4 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
                     >
-                      Alten FTP behalten
+                      Alte FTP behalten
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-950/70">
+              <div className="mt-4 overflow-x-auto rounded-lg border border-ink-primary/8 bg-surface-sunken">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                  <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                     <tr>
-                      <th className="px-3 py-2">Zone</th>
-                      <th className="px-3 py-2">Bereich</th>
-                      <th className="px-3 py-2">% FTP</th>
-                      <th className="px-3 py-2 text-right">Watt</th>
+                      <th className="px-3 py-2 font-normal">Zone</th>
+                      <th className="px-3 py-2 font-normal">Bereich</th>
+                      <th className="px-3 py-2 font-normal">% FTP</th>
+                      <th className="px-3 py-2 text-right font-normal">Watt</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                  <tbody className="divide-y divide-ink-primary/6">
                     {zones.map((z) => (
                       <tr key={z.zone}>
-                        <td className="px-3 py-1.5">
+                        <td className="px-3 py-2">
                           <span
-                            className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] font-bold ${z.colorClass}`}
+                            className={`inline-flex rounded-sm border px-1.5 py-0.5 font-mono text-xs font-medium ${z.colorClass}`}
                           >
                             {z.shortLabel}
                           </span>
                         </td>
-                        <td className="px-3 py-1.5 text-zinc-300">{z.name}</td>
-                        <td className="tabular-nums px-3 py-1.5 text-zinc-400">
+                        <td className="px-3 py-2 text-ink-secondary">{z.name}</td>
+                        <td className="px-3 py-2 font-mono tabular-nums text-ink-muted">
                           {z.maxPct === null
                             ? `> ${z.minPct - 1} %`
                             : `${z.minPct}–${z.maxPct} %`}
                         </td>
-                        <td className="tabular-nums px-3 py-1.5 text-right font-semibold text-zinc-100">
+                        <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-ink-primary">
                           {z.maxWatts === null
                             ? `> ${z.minWatts} W`
                             : `${z.minWatts}–${z.maxWatts} W`}
@@ -275,38 +292,44 @@ export function SessionSummaryModal() {
           ) : null}
 
           {sprints.length > 0 ? (
-            <section className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-              <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                <Flame className="h-4 w-4 text-orange-400" />
-                <span>Sprints &amp; Kommandos ({sprints.length})</span>
+            <section className="rounded-xl border border-ink-primary/8 bg-surface-canvas p-4">
+              <div className="mb-3 flex items-baseline gap-2">
+                <span className="text-xs font-medium text-ink-primary">
+                  Sprints &amp; Kommandos
+                </span>
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                  {sprints.length}
+                </span>
               </div>
               <div className="max-h-40 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                  <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                     <tr>
-                      <th className="py-1.5 pr-3">#</th>
-                      <th className="py-1.5 pr-3">Bezeichnung</th>
-                      <th className="py-1.5 pr-3 text-right">Peak</th>
-                      <th className="py-1.5 pr-3 text-right">Time-to-Peak</th>
-                      <th className="py-1.5 text-right">Dauer</th>
+                      <th className="py-2 pr-3 font-normal">#</th>
+                      <th className="py-2 pr-3 font-normal">Bezeichnung</th>
+                      <th className="py-2 pr-3 text-right font-normal">Peak</th>
+                      <th className="py-2 pr-3 text-right font-normal">
+                        Time-to-Peak
+                      </th>
+                      <th className="py-2 text-right font-normal">Dauer</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                  <tbody className="divide-y divide-ink-primary/6">
                     {sprints.map((s) => (
                       <tr key={s.index}>
-                        <td className="tabular-nums py-1.5 pr-3 text-zinc-500">
+                        <td className="py-2 pr-3 font-mono tabular-nums text-ink-muted">
                           {s.index}
                         </td>
-                        <td className="py-1.5 pr-3 text-zinc-200">
+                        <td className="py-2 pr-3 text-ink-primary">
                           {s.label ?? `Sprint ${s.index}`}
                         </td>
-                        <td className="tabular-nums py-1.5 pr-3 text-right font-semibold text-amber-300">
+                        <td className="py-2 pr-3 text-right font-mono font-medium tabular-nums text-accent">
                           {s.peakWatts} W
                         </td>
-                        <td className="tabular-nums py-1.5 pr-3 text-right text-zinc-300">
+                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                           {s.timeToPeakSec !== null ? `${s.timeToPeakSec} s` : "—"}
                         </td>
-                        <td className="tabular-nums py-1.5 text-right text-zinc-400">
+                        <td className="py-2 text-right font-mono tabular-nums text-ink-muted">
                           {s.durationSec} s
                         </td>
                       </tr>
@@ -318,14 +341,16 @@ export function SessionSummaryModal() {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/8 px-6 py-4">
           <div className="min-w-0 flex-1 text-xs">
             {exportMessage ? (
               <span
+                role={exportMessage.type === "error" ? "alert" : "status"}
+                aria-live="polite"
                 className={
                   exportMessage.type === "ok"
-                    ? "text-emerald-300"
-                    : "text-rose-300"
+                    ? "text-positive"
+                    : "text-danger-text"
                 }
               >
                 {exportMessage.text}
@@ -337,46 +362,48 @@ export function SessionSummaryModal() {
               type="button"
               disabled={exportingFit}
               onClick={() => void handleExportFit()}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/20 disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>{exportingFit ? "Exportiert…" : ".fit exportieren"}</span>
+              <Download strokeWidth={1.5} className="size-4 text-ink-secondary" />
+              <span>{exportingFit ? "Exportiert" : ".fit exportieren"}</span>
             </button>
             <button
               type="button"
               onClick={handleOpenHistory}
-              className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
             >
-              <History className="h-3.5 w-3.5" />
+              <History strokeWidth={1.5} className="size-4" />
               <span>Zur Historie</span>
             </button>
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+              className="h-9 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
             >
               Schliessen
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 function KpiTile({
   label,
   value,
-  accent = "text-white",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3 py-2.5">
-      <div className="text-[11px] font-medium text-zinc-500">{label}</div>
-      <div className={`tabular-nums mt-1 text-lg font-bold ${accent}`}>
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas p-3">
+      <div className="text-xs text-ink-muted">{label}</div>
+      <div
+        className={`mt-1.5 font-mono text-lg leading-none font-medium tabular-nums ${accent}`}
+      >
         {value}
       </div>
     </div>

@@ -39,4 +39,12 @@ export const IPC_CHANNELS = {
   WORKOUT_OPEN_FILE: "workout:open-file",
   WORKOUT_SAVE_JSON: "workout:save-json",
   WORKOUT_SAVE_ZWO: "workout:save-zwo",
+
+  WINDOW_GET_STATE: "window:get-state",
+  WINDOW_STATE_CHANGED: "window:state-changed",
+  WINDOW_SET_ALWAYS_ON_TOP: "window:set-always-on-top",
+  WINDOW_SET_PREVENT_SLEEP: "window:set-prevent-sleep",
+  WINDOW_SET_WORKOUT_ACTIVE: "window:set-workout-active",
+  WINDOW_CLOSE_ACTION: "window:close-action",
+  WINDOW_CONFIRM_CLOSE: "window:confirm-close",
 } as const;

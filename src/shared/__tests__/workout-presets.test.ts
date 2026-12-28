@@ -112,6 +112,46 @@ describe("workout-presets", () => {
     );
     expect(overrideGrade).toBe(14);
   });
+
+  it("tags only Match and Turnier presets with whistle markers", () => {
+    const matchFix = buildPresetWorkout("builtin-match-fix", {})!.definition.blocks;
+    expect(matchFix.filter((b) => b.whistle === "kickoff")).toHaveLength(2);
+    expect(matchFix.filter((b) => b.whistle === "halftime")).toHaveLength(1);
+    expect(matchFix.filter((b) => b.whistle === "fulltime")).toHaveLength(1);
+
+    const matchReactive = buildPresetWorkout("builtin-match-reactive", {})!.definition.blocks;
+    expect(matchReactive.filter((b) => b.whistle === "kickoff")).toHaveLength(2);
+    expect(matchReactive.filter((b) => b.whistle === "halftime")).toHaveLength(1);
+    expect(matchReactive.filter((b) => b.whistle === "fulltime")).toHaveLength(1);
+
+    const turnierReactive = buildPresetWorkout("builtin-turnier", {
+      matchCount: 3,
+      matchMode: "reactive",
+    })!.definition.blocks;
+    expect(turnierReactive.filter((b) => b.whistle === "kickoff")).toHaveLength(6);
+    expect(turnierReactive.filter((b) => b.whistle === "halftime")).toHaveLength(3);
+    expect(turnierReactive.filter((b) => b.whistle === "fulltime")).toHaveLength(3);
+
+    const turnierFix = buildPresetWorkout("builtin-turnier", {
+      matchCount: 3,
+      matchMode: "fix",
+    })!.definition.blocks;
+    expect(turnierFix.filter((b) => b.whistle === "kickoff")).toHaveLength(6);
+    expect(turnierFix.filter((b) => b.whistle === "halftime")).toHaveLength(3);
+    expect(turnierFix.filter((b) => b.whistle === "fulltime")).toHaveLength(3);
+
+    for (const id of [
+      "builtin-antritt",
+      "builtin-zone2",
+      "builtin-sweetspot",
+      "builtin-over-under",
+      "builtin-ftp-20min",
+      "builtin-ftp-ramp",
+    ]) {
+      const blocks = buildPresetWorkout(id, {})!.definition.blocks;
+      expect(blocks.some((b) => b.whistle !== undefined)).toBe(false);
+    }
+  });
 });
 
 describe("training-zones", () => {

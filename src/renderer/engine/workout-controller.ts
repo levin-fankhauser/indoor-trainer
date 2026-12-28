@@ -29,6 +29,8 @@ class WorkoutController {
   private activeFtpTestType: "20min" | "ramp" | null = null;
   private oldFtpWatts = 250;
   private pendingPersistQueue: Promise<void> = Promise.resolve();
+  private completionPromise: Promise<void> | null = null;
+  private lastNativeActive = false;
   private hooksInstalled = false;
 
   init(): void {
@@ -140,31 +142,41 @@ class WorkoutController {
         useWorkoutStore.getState().setSnapshot(snapshot);
       },
       onComplete: (result) => {
-        void this.finalizeCompletedSession(sessionId, result);
+        const promise = this.finalizeCompletedSession(sessionId, result);
+        this.completionPromise = promise;
+        void promise.finally(() => {
+          if (this.completionPromise === promise) {
+            this.completionPromise = null;
+          }
+        });
       },
     });
 
     this.engine = engine;
     engine.start();
 
+    const initialSnapshot = engine.getSnapshot();
     useWorkoutStore.getState().setSessionActive({
       sessionId,
       workoutId: payload.workoutId,
       title: payload.title,
       definition: payload.definition,
-      snapshot: engine.getSnapshot(),
+      snapshot: initialSnapshot,
     });
     useBleStore.getState().setPauseOverlayOpen(false);
+    useBleStore.getState().setHudCompact(true);
     useAppStore.getState().setActiveView("hud");
+    useAppStore.getState().setNavZone("content");
+    this.syncNativeState();
 
     this.startTimer();
     return true;
   }
 
-  pause(): void {
+  pause(intent: "pause" | "finish" = "pause"): void {
     if (!this.engine) return;
     this.engine.pause();
-    useBleStore.getState().setPauseOverlayOpen(true);
+    useBleStore.getState().setPauseOverlayOpen(true, intent);
   }
 
   resume(): void {
@@ -225,6 +237,14 @@ class WorkoutController {
     this.engine.finish();
   }
 
+  async finishAndSaveAsync(): Promise<void> {
+    if (!this.engine) return;
+    this.finishAndSave();
+    if (this.completionPromise) {
+      await this.completionPromise;
+    }
+  }
+
   async discard(): Promise<void> {
     this.stopTimer();
     const sessionId = this.activeSessionId;
@@ -238,7 +258,9 @@ class WorkoutController {
 
     engine?.discard();
     useBleStore.getState().setPauseOverlayOpen(false);
+    useBleStore.getState().setHudCompact(false);
     useWorkoutStore.getState().resetActiveWorkout();
+    this.syncNativeState();
 
     if (sessionId) {
       await this.pendingPersistQueue.catch(() => {});
@@ -335,6 +357,11 @@ class WorkoutController {
     const status = useWorkoutStore.getState().status;
     if (status === "running") {
       useWorkoutStore.getState().setTrainerDisconnectedDuringWorkout(true);
+      const settings = useAppStore.getState().settings;
+      audioCues.playDisconnectWarningCue(
+        settings?.audioEnabled ?? true,
+        settings?.audioVolume ?? 80,
+      );
       this.pause();
       useBleStore
         .getState()
@@ -349,25 +376,45 @@ class WorkoutController {
     const settings = useAppStore.getState().settings;
     const audioEnabled = settings?.audioEnabled ?? true;
     const speechEnabled = settings?.speechEnabled ?? true;
+    const audioVolume = settings?.audioVolume ?? 80;
 
     switch (event.type) {
       case "countdown":
-        audioCues.playCountdownTick(event.secondsLeft, audioEnabled);
+        audioCues.playCountdownTick(event.secondsLeft, audioEnabled, audioVolume);
+        break;
+      case "end-countdown":
+        audioCues.playEndCountdownTick(
+          event.secondsLeft,
+          audioEnabled,
+          audioVolume,
+        );
         break;
       case "go":
-        audioCues.playGoCue(audioEnabled);
+        audioCues.playGoCue(audioEnabled, audioVolume);
         break;
-      case "mode-switch":
-        audioCues.playModeSwitchCue(event.mode, audioEnabled);
+      case "effort-end":
+        audioCues.playEffortEndCue(audioEnabled, audioVolume);
+        break;
+      case "erg-step":
+        audioCues.playErgStepCue(event.direction, audioEnabled, audioVolume);
+        break;
+      case "whistle":
+        audioCues.playWhistleCue(event.kind, audioEnabled, audioVolume);
         break;
       case "reactive":
-        audioCues.playReactiveCommandCue(event.label, audioEnabled, speechEnabled);
+        audioCues.playReactiveCommandCue(
+          event.commandId,
+          event.label,
+          audioEnabled,
+          speechEnabled,
+          audioVolume,
+        );
         break;
       case "lap":
-        audioCues.playLapCue(audioEnabled);
+        audioCues.playLapCue(audioEnabled, audioVolume);
         break;
       case "complete":
-        audioCues.playWorkoutCompleteCue(audioEnabled);
+        audioCues.playWorkoutCompleteCue(audioEnabled, audioVolume);
         break;
     }
   }
@@ -417,7 +464,9 @@ class WorkoutController {
         .appendLog("error", `[DB] Session abschliessen fehlgeschlagen: ${msg}`);
     }
 
+    useBleStore.getState().setHudCompact(false);
     useWorkoutStore.getState().resetActiveWorkout();
+    this.syncNativeState();
     useWorkoutStore.getState().setCompletedSummary({
       sessionId,
       workoutId,
@@ -429,6 +478,18 @@ class WorkoutController {
       ftpEstimate: result.summary?.ftpEstimate ?? null,
       ftpApplied: false,
     });
+  }
+
+  private syncNativeState(): void {
+    const api = typeof window !== "undefined" ? window.windowApi : undefined;
+    if (!api) return;
+
+    const active = this.engine !== null;
+    if (active !== this.lastNativeActive) {
+      this.lastNativeActive = active;
+      api.setWorkoutActive(active);
+      api.setPreventSleep(active);
+    }
   }
 
   private getActiveGearProfile(): GearProfile {

@@ -19,6 +19,7 @@ import type {
 } from "@shared/types";
 import { useAppStore } from "../store/app-store";
 import { useBleStore, type BlePickerTarget } from "../store/ble-store";
+import { audioCues } from "../engine/audio-cues";
 import { InputMapper, type MappedActionEvent } from "../engine/input-mapper";
 import { VirtualShifter } from "../engine/virtual-shifter";
 import { FtmsClient } from "./ftms-client";
@@ -687,15 +688,33 @@ class DeviceManager {
   // --- Virtual Shifting & Trainer Controls ---
 
   shiftUp(): void {
+    const prevGear = this.shifter.getState().gearIndex;
     const next = this.shifter.shiftUp();
     useBleStore.getState().setShifter(next);
     this.sendGradeIfConnected(next.gradePercent);
+    if (next.gearIndex !== prevGear) {
+      const settings = useAppStore.getState().settings;
+      audioCues.playShiftClick(
+        "up",
+        settings?.audioEnabled ?? true,
+        settings?.audioVolume ?? 80,
+      );
+    }
   }
 
   shiftDown(): void {
+    const prevGear = this.shifter.getState().gearIndex;
     const next = this.shifter.shiftDown();
     useBleStore.getState().setShifter(next);
     this.sendGradeIfConnected(next.gradePercent);
+    if (next.gearIndex !== prevGear) {
+      const settings = useAppStore.getState().settings;
+      audioCues.playShiftClick(
+        "down",
+        settings?.audioEnabled ?? true,
+        settings?.audioVolume ?? 80,
+      );
+    }
   }
 
   setGearIndex(index: number): void {

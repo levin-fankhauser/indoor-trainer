@@ -5,14 +5,11 @@ import {
   Clock,
   Copy,
   Download,
-  Flame,
   Pencil,
   Play,
   Plus,
-  SlidersHorizontal,
   Trash2,
   Upload,
-  Zap,
 } from "lucide-react";
 import { DEFAULT_GEAR_PROFILE } from "@shared/default-mappings";
 import type {
@@ -34,13 +31,13 @@ import {
   getTotalDurationSec,
   resolveBlockSlopeGrade,
   resolveBlockTargetWatts,
-  type PresetParams,
 } from "@shared/workout-presets";
 import { deviceManager } from "../../ble/device-manager";
 import { workoutController } from "../../engine/workout-controller";
 import { useAppStore } from "../../store/app-store";
 import { useBleStore } from "../../store/ble-store";
 import { useWorkoutStore } from "../../store/workout-store";
+import { StatusDot, type StatusTone } from "../components/Keycap";
 import {
   WorkoutEditorModal,
   type WorkoutEditorInitialDraft,
@@ -57,11 +54,11 @@ const CATEGORY_LABELS: Record<FilterCategory, string> = {
   custom: "Eigene",
 };
 
-const CATEGORY_BADGES: Record<WorkoutCategory, string> = {
-  radball: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  endurance: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  diagnostic: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  custom: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+const CATEGORY_TONES: Record<WorkoutCategory, StatusTone> = {
+  radball: "accent",
+  endurance: "info",
+  diagnostic: "negative",
+  custom: "positive",
 };
 
 const SOURCE_LABELS: Record<Exclude<WorkoutSource, "builtin">, string> = {
@@ -78,25 +75,18 @@ export function WorkoutsView() {
   const workouts = useAppStore((s) => s.workouts);
   const upsertWorkout = useAppStore((s) => s.upsertWorkout);
   const deleteWorkout = useAppStore((s) => s.deleteWorkout);
+  const filter = useAppStore((s) => s.workoutFilter);
+  const setFilter = useAppStore((s) => s.setWorkoutFilter);
+  const selectedId = useAppStore((s) => s.selectedWorkoutId);
+  const setSelectedId = useAppStore((s) => s.setSelectedWorkoutId);
+  const paramsByPreset = useAppStore((s) => s.presetParamsById);
+  const setPresetParam = useAppStore((s) => s.setPresetParam);
   const trainerStatus = useBleStore((s) => s.trainer.status);
   const startError = useWorkoutStore((s) => s.startError);
   const setStartError = useWorkoutStore((s) => s.setStartError);
   const activeWorkoutStatus = useWorkoutStore((s) => s.status);
 
-  const [filter, setFilter] = useState<FilterCategory>("all");
-  const [selectedId, setSelectedId] = useState<string>(
-    BUILTIN_PRESET_TEMPLATES[0].id,
-  );
-  const [paramsByPreset, setParamsByPreset] = useState<
-    Record<string, PresetParams>
-  >(() => {
-    const initial: Record<string, PresetParams> = {};
-    for (const template of BUILTIN_PRESET_TEMPLATES) {
-      initial[template.id] = getDefaultParamsForPreset(template);
-    }
-    return initial;
-  });
-
+  const [customDrafts, setCustomDrafts] = useState<Record<string, string>>({});
   const [editorDraft, setEditorDraft] =
     useState<WorkoutEditorInitialDraft | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -255,13 +245,7 @@ export function WorkoutsView() {
     key: string,
     value: string | number,
   ) => {
-    setParamsByPreset((prev) => ({
-      ...prev,
-      [presetId]: {
-        ...(prev[presetId] ?? {}),
-        [key]: value,
-      },
-    }));
+    setPresetParam(presetId, key, value);
   };
 
   const handleStart = async () => {
@@ -345,7 +329,7 @@ export function WorkoutsView() {
     setSelectedId(saved.id);
     setStatusBanner({
       type: "ok",
-      text: `Workout „${saved.name}“ gespeichert.`,
+      text: `Workout „${saved.name}“ gespeichert`,
     });
   };
 
@@ -361,7 +345,7 @@ export function WorkoutsView() {
       if (!opened.fileName || typeof opened.content !== "string") {
         setStatusBanner({
           type: "error",
-          text: "Datei konnte nicht gelesen werden.",
+          text: "Datei konnte nicht gelesen werden",
         });
         return;
       }
@@ -389,7 +373,7 @@ export function WorkoutsView() {
       } else {
         setStatusBanner({
           type: "ok",
-          text: `„${saved.name}“ (${SOURCE_LABELS[draft.source]}, ${draft.definition.blocks.length} Blöcke) importiert.`,
+          text: `„${saved.name}“ (${SOURCE_LABELS[draft.source]}, ${draft.definition.blocks.length} Blöcke) importiert`,
         });
       }
     } catch (err) {
@@ -415,7 +399,7 @@ export function WorkoutsView() {
       if (res.saved) {
         setStatusBanner({
           type: "ok",
-          text: `„${selectedCustom.name}“ als JSON exportiert.`,
+          text: `„${selectedCustom.name}“ als JSON exportiert`,
         });
       } else if (res.error) {
         setStatusBanner({ type: "error", text: res.error });
@@ -451,12 +435,12 @@ export function WorkoutsView() {
         if (hasSlope || hasReactive) {
           setStatusBanner({
             type: "warn",
-            text: `„${resolvedSelected.title}“ als .zwo exportiert (Hinweis: Slope-/Reaktiv-Blöcke werden als MaxEffort/FreeRide angenähert).`,
+            text: `„${resolvedSelected.title}“ als .zwo exportiert (Slope-/Reaktiv-Blöcke als MaxEffort/FreeRide angenähert)`,
           });
         } else {
           setStatusBanner({
             type: "ok",
-            text: `„${resolvedSelected.title}“ als .zwo exportiert.`,
+            text: `„${resolvedSelected.title}“ als .zwo exportiert`,
           });
         }
       } else if (res.error) {
@@ -474,19 +458,18 @@ export function WorkoutsView() {
     await deleteWorkout(workoutId);
     setConfirmDeleteId(null);
     setSelectedId(BUILTIN_PRESET_TEMPLATES[0].id);
-    setStatusBanner({ type: "ok", text: "Workout gelöscht." });
+    setStatusBanner({ type: "ok", text: "Workout gelöscht" });
   };
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex max-w-360 flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-white">
-            Workouts &amp; Presets
+          <h1 className="text-[28px] leading-[1.15] font-medium text-ink-primary">
+            Workouts
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Wähle ein Preset, erstelle eigene Workouts oder importiere .zwo,
-            .mrc, .erg und .json.
+          <p className="mt-1 text-sm text-ink-secondary">
+            Presets, eigene Einheiten und Import (.zwo, .mrc, .erg, .json)
           </p>
         </div>
 
@@ -494,35 +477,36 @@ export function WorkoutsView() {
           <button
             type="button"
             onClick={() => void handleImportFile()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-200"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-elevated px-4 text-xs font-medium text-ink-primary transition-[border-color,background-color] duration-150 ease-ui hover:border-ink-primary/18"
           >
-            <Upload className="h-3.5 w-3.5" />
+            <Upload strokeWidth={1.5} className="size-4 text-ink-secondary" />
             <span>Importieren</span>
           </button>
           <button
             type="button"
             onClick={handleNewWorkout}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus strokeWidth={1.5} className="size-4" />
             <span>Neues Workout</span>
           </button>
         </div>
       </div>
 
       {/* Category tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-1 self-start">
+      <div className="flex flex-wrap gap-1 self-start rounded-lg border border-ink-primary/8 bg-surface-sunken p-1">
         {(["all", "radball", "endurance", "diagnostic", "custom"] as FilterCategory[])
           .filter((cat) => cat !== "custom" || customWorkouts.length > 0)
           .map((cat) => (
             <button
               key={cat}
               type="button"
+              aria-pressed={filter === cat}
               onClick={() => handleFilterChange(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`h-8 rounded-sm px-3 text-xs font-medium transition-[background-color,color] duration-150 ease-ui ${
                 filter === cat
-                  ? "bg-amber-500 text-zinc-950"
-                  : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                  ? "bg-surface-elevated text-ink-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               {CATEGORY_LABELS[cat]}
@@ -532,19 +516,30 @@ export function WorkoutsView() {
 
       {statusBanner ? (
         <div
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
-            statusBanner.type === "ok"
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              : statusBanner.type === "warn"
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
-                : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+          role={statusBanner.type === "error" ? "alert" : "status"}
+          aria-live="polite"
+          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+            statusBanner.type === "error"
+              ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
+              : "border-ink-primary/8 bg-surface-card text-ink-primary"
           }`}
         >
-          <span>{statusBanner.text}</span>
+          <span className="inline-flex items-center gap-2">
+            <StatusDot
+              tone={
+                statusBanner.type === "ok"
+                  ? "positive"
+                  : statusBanner.type === "warn"
+                    ? "accent"
+                    : "negative"
+              }
+            />
+            <span>{statusBanner.text}</span>
+          </span>
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
-            className="text-[11px] opacity-75 hover:opacity-100"
+            className="h-7 rounded-md px-2 text-xs text-ink-secondary transition-colors duration-150 ease-ui hover:bg-surface-elevated hover:text-ink-primary"
           >
             Schliessen
           </button>
@@ -552,27 +547,37 @@ export function WorkoutsView() {
       ) : null}
 
       {!trainerReady ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-primary/8 bg-surface-card px-4 py-3 text-xs text-ink-primary">
           <div className="flex items-center gap-2.5">
-            <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+            <AlertCircle
+              strokeWidth={1.5}
+              className="size-4 shrink-0 text-ink-secondary"
+            />
             <span>
-              <strong>Trainer erforderlich:</strong> Strukturierte Workouts
-              starten erst, wenn der Smart-Trainer (FTMS) verbunden ist.
+              <span className="font-medium">Trainer erforderlich:</span>{" "}
+              <span className="text-ink-secondary">
+                Strukturierte Workouts starten erst, wenn der Smart-Trainer
+                verbunden ist
+              </span>
             </span>
           </div>
           <button
             type="button"
+            data-nav-connect="true"
             onClick={() => deviceManager.connectTrainer()}
-            className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
           >
-            <Bluetooth className="h-3.5 w-3.5" />
+            <Bluetooth strokeWidth={1.5} className="size-4" />
             <span>Trainer verbinden</span>
           </button>
         </div>
       ) : null}
 
       {startError ? (
-        <div className="rounded-xl border border-red-500/40 bg-red-950/40 px-4 py-3 text-xs text-red-200">
+        <div
+          role="alert"
+          className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]"
+        >
           {startError}
         </div>
       ) : null}
@@ -580,7 +585,7 @@ export function WorkoutsView() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div
           data-nav-zone="workout-list"
-          className="space-y-2.5 lg:col-span-5"
+          className="space-y-2 lg:col-span-5"
         >
           {visibleCustom.map((workout) => {
             const isSelected = selectedId === workout.id;
@@ -600,32 +605,31 @@ export function WorkoutsView() {
                   setConfirmDeleteId(null);
                   setStartError(null);
                 }}
-                className={`w-full rounded-xl border p-3.5 text-left transition ${
+                className={`w-full rounded-xl border p-4 text-left transition-[background-color,border-color] duration-150 ease-ui ${
                   isSelected
-                    ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40"
-                    : "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900"
+                    ? "border-accent/60 bg-surface-elevated"
+                    : "border-ink-primary/8 bg-surface-card hover:border-ink-primary/[0.14] hover:bg-[#1e1e21]"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 truncate text-sm font-semibold text-zinc-100">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 truncate text-sm font-medium text-ink-primary">
                     {workout.name}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-2 text-xs text-ink-secondary">
                     {srcLabel ? (
-                      <span className="rounded border border-zinc-700 bg-zinc-800/80 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
+                      <span className="font-mono text-ink-secondary">
                         {srcLabel}
                       </span>
                     ) : null}
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${CATEGORY_BADGES[workout.category]}`}
-                    >
-                      {CATEGORY_LABELS[workout.category]}
+                    <span className="inline-flex items-center gap-1.5">
+                      <StatusDot tone={CATEGORY_TONES[workout.category]} />
+                      <span>{CATEGORY_LABELS[workout.category]}</span>
                     </span>
                   </div>
                 </div>
-                <div className="mt-2 flex items-center gap-3 text-[11px] text-zinc-400">
-                  <span className="flex items-center gap-1 tabular-nums">
-                    <Clock className="h-3 w-3 text-zinc-500" />
+                <div className="mt-2 flex items-center gap-3 font-mono text-xs tabular-nums text-ink-secondary">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock strokeWidth={1.5} className="size-4" />
                     {formatDuration(durationSec)}
                   </span>
                   <span>{workout.definition.blocks.length} Blöcke</span>
@@ -652,50 +656,41 @@ export function WorkoutsView() {
                   setConfirmDeleteId(null);
                   setStartError(null);
                 }}
-                className={`w-full rounded-xl border p-3.5 text-left transition ${
+                className={`w-full rounded-xl border p-4 text-left transition-[background-color,border-color] duration-150 ease-ui ${
                   isSelected
-                    ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40"
-                    : "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900"
+                    ? "border-accent/60 bg-surface-elevated"
+                    : "border-ink-primary/8 bg-surface-card hover:border-ink-primary/[0.14] hover:bg-[#1e1e21]"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-zinc-100">
+                    <div className="truncate text-sm font-medium text-ink-primary">
                       {template.name}
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-zinc-400">
+                    <p className="mt-1 line-clamp-2 text-xs text-ink-secondary">
                       {template.shortDescription}
                     </p>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${CATEGORY_BADGES[template.category]}`}
-                  >
-                    {CATEGORY_LABELS[template.category]}
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-ink-secondary">
+                    <StatusDot tone={CATEGORY_TONES[template.category]} />
+                    <span>{CATEGORY_LABELS[template.category]}</span>
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 text-[11px] text-zinc-400">
-                    <span className="flex items-center gap-1 tabular-nums">
-                      <Clock className="h-3 w-3 text-zinc-500" />
+                <div className="mt-3 flex items-center justify-between gap-3 font-mono text-xs tabular-nums text-ink-secondary">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock strokeWidth={1.5} className="size-4" />
                       {formatDuration(durationSec)}
                     </span>
                     {built?.definition.reactive?.enabled ? (
-                      <span className="flex items-center gap-1 text-amber-300">
-                        <Zap className="h-3 w-3" />
-                        Reaktiv
-                      </span>
+                      <span className="text-accent">Reaktiv</span>
                     ) : null}
                     {built?.definition.ftpTestType ? (
-                      <span className="flex items-center gap-1 text-rose-300">
-                        <Flame className="h-3 w-3" />
-                        FTP-Test
-                      </span>
+                      <span className="text-ink-secondary">FTP-Test</span>
                     ) : null}
                   </div>
-                  <span className="tabular-nums text-[11px] text-zinc-500">
-                    {built?.definition.blocks.length ?? 0} Blöcke
-                  </span>
+                  <span>{built?.definition.blocks.length ?? 0} Blöcke</span>
                 </div>
               </button>
             );
@@ -706,34 +701,31 @@ export function WorkoutsView() {
           {resolvedSelected ? (
             <div
               data-nav-zone="workout-detail"
-              className="sticky top-0 space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6"
+              className="sticky top-0 space-y-5 rounded-2xl border border-ink-primary/8 bg-surface-card p-6 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${CATEGORY_BADGES[resolvedSelected.category]}`}
-                    >
-                      {CATEGORY_LABELS[resolvedSelected.category]}
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                    <span className="inline-flex items-center gap-1.5">
+                      <StatusDot tone={CATEGORY_TONES[resolvedSelected.category]} />
+                      <span>{CATEGORY_LABELS[resolvedSelected.category]}</span>
                     </span>
                     {selectedCustom && selectedCustom.source !== "builtin" ? (
-                      <span className="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
-                        {SOURCE_LABELS[selectedCustom.source]}
+                      <span className="font-mono text-ink-muted">
+                        · {SOURCE_LABELS[selectedCustom.source]}
                       </span>
                     ) : null}
                   </div>
-                  <h2 className="mt-2 text-xl font-bold text-white">
+                  <h2 className="mt-2 text-xl font-medium text-ink-primary">
                     {resolvedSelected.title}
                   </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                  <p className="mt-1 text-xs/relaxed text-ink-secondary">
                     {resolvedSelected.description}
                   </p>
                 </div>
                 <div className="text-right">
-                  <div className="text-[11px] uppercase tracking-wider text-zinc-500">
-                    Gesamtdauer
-                  </div>
-                  <div className="tabular-nums text-2xl font-bold text-white">
+                  <div className="text-xs text-ink-muted">Gesamtdauer</div>
+                  <div className="mt-1 font-mono text-2xl leading-none font-medium tabular-nums text-ink-primary">
                     {formatDuration(totalSec)}
                   </div>
                 </div>
@@ -746,54 +738,54 @@ export function WorkoutsView() {
                     <button
                       type="button"
                       onClick={handleEditCustom}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-200"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/18"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil strokeWidth={1.5} className="size-4 text-ink-secondary" />
                       <span>Bearbeiten</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleExportJson()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-500"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/16 hover:text-ink-primary"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <Download strokeWidth={1.5} className="size-4" />
                       <span>JSON exportieren</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleExportZwo()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-200"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/16 hover:text-ink-primary"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <Download strokeWidth={1.5} className="size-4" />
                       <span>.zwo exportieren</span>
                     </button>
                     {confirmDeleteId === selectedCustom.id ? (
-                      <div className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/50 px-2.5 py-1 text-xs">
-                        <span className="text-rose-200">Löschen?</span>
+                      <div className="flex h-8 items-center gap-1.5 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-2.5 text-xs">
+                        <span className="text-[#f3a3a6]">Löschen?</span>
                         <button
                           type="button"
                           onClick={() =>
                             void handleDeleteCustom(selectedCustom.id)
                           }
-                          className="rounded bg-rose-600 px-2 py-0.5 font-semibold text-white hover:bg-rose-500"
+                          className="h-7 rounded-sm bg-danger px-2.5 font-medium text-white hover:opacity-90"
                         >
-                          Ja
+                          Löschen
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded bg-zinc-800 px-2 py-0.5 text-zinc-300 hover:bg-zinc-700"
+                          className="h-7 rounded-sm bg-surface-elevated px-2.5 text-ink-primary hover:bg-[#2c2c2f]"
                         >
-                          Nein
+                          Abbrechen
                         </button>
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(selectedCustom.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-rose-500/50 hover:text-rose-300"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 text-xs font-medium text-ink-muted transition-[border-color,color] duration-150 ease-ui hover:border-[#e5484d]/40 hover:text-[#f3a3a6]"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 strokeWidth={1.5} className="size-4" />
                         <span>Löschen</span>
                       </button>
                     )}
@@ -803,17 +795,17 @@ export function WorkoutsView() {
                     <button
                       type="button"
                       onClick={handleDuplicateFromPreset}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-200"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/16 hover:text-ink-primary"
                     >
-                      <Copy className="h-3.5 w-3.5" />
+                      <Copy strokeWidth={1.5} className="size-4" />
                       <span>Als Vorlage kopieren</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleExportZwo()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-200"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/16 hover:text-ink-primary"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <Download strokeWidth={1.5} className="size-4" />
                       <span>.zwo exportieren</span>
                     </button>
                   </>
@@ -823,28 +815,27 @@ export function WorkoutsView() {
               <WorkoutProfileChart
                 definition={resolvedSelected.definition}
                 ftpWatts={ftpWatts}
-                height={150}
+                height={160}
               />
 
               {selectedTemplate && selectedTemplate.params.length > 0 ? (
-                <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Parameter vor dem Start</span>
+                <div className="space-y-3 rounded-xl border border-ink-primary/8 bg-surface-canvas p-4">
+                  <div className="text-xs font-medium text-ink-secondary">
+                    Parameter vor dem Start
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {selectedTemplate.params.map((param) => {
                       const currentVal =
                         paramsByPreset[selectedTemplate.id]?.[param.key] ??
                         param.defaultValue;
                       return (
                         <div key={param.key} data-nav-param-group="true">
-                          <div className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-400">
+                          <div className="mb-2 flex items-center justify-between text-xs text-ink-muted">
                             <span>{param.label}</span>
                             {param.key === "sprintGradeOverride" &&
                             currentVal === "profile" ? (
-                              <span className="tabular-nums text-emerald-400">
-                                Gang {activeGearProfile.sprintGearIndex + 1} (
+                              <span className="font-mono tabular-nums text-accent">
+                                G{activeGearProfile.sprintGearIndex + 1} (
                                 {sprintGearGrade > 0 ? "+" : ""}
                                 {sprintGearGrade.toFixed(1)} %)
                               </span>
@@ -866,10 +857,10 @@ export function WorkoutsView() {
                                       opt.value,
                                     )
                                   }
-                                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                                  className={`h-8 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                                     active
-                                      ? "border-amber-500 bg-amber-500/20 text-amber-200"
-                                      : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
+                                      ? "border-accent/60 bg-surface-elevated text-ink-primary"
+                                      : "border-ink-primary/8 bg-surface-card text-ink-secondary hover:border-ink-primary/16 hover:text-ink-primary"
                                   }`}
                                 >
                                   {opt.label}
@@ -878,11 +869,11 @@ export function WorkoutsView() {
                             })}
                             {param.customNumber ? (
                               <label
-                                className={`flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs transition ${
+                                className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs transition-[border-color,background-color] duration-150 ease-ui ${
                                   typeof currentVal === "number" &&
                                   !param.options.some((o) => o.value === currentVal)
-                                    ? "border-amber-500 bg-amber-500/20 text-amber-200"
-                                    : "border-zinc-800 bg-zinc-900 text-zinc-400 focus-within:border-amber-500/60"
+                                    ? "border-accent/60 bg-surface-elevated text-ink-primary"
+                                    : "border-ink-primary/35 bg-surface-card text-ink-secondary"
                                 }`}
                               >
                                 <input
@@ -890,12 +881,36 @@ export function WorkoutsView() {
                                   min={param.customNumber.min}
                                   max={param.customNumber.max}
                                   step={param.customNumber.step}
+                                  aria-label={`${param.label} (${param.customNumber.unit})`}
                                   placeholder={param.customNumber.placeholder}
                                   value={
-                                    typeof currentVal === "number" ? currentVal : ""
+                                    customDrafts[`${selectedTemplate.id}:${param.key}`] !==
+                                    undefined
+                                      ? customDrafts[
+                                          `${selectedTemplate.id}:${param.key}`
+                                        ]
+                                      : typeof currentVal === "number"
+                                        ? String(currentVal)
+                                        : ""
                                   }
                                   onChange={(e) => {
-                                    const raw = e.target.value.trim();
+                                    const draftKey = `${selectedTemplate.id}:${param.key}`;
+                                    setCustomDrafts((prev) => ({
+                                      ...prev,
+                                      [draftKey]: e.target.value,
+                                    }));
+                                  }}
+                                  onBlur={() => {
+                                    const draftKey = `${selectedTemplate.id}:${param.key}`;
+                                    if (customDrafts[draftKey] === undefined) {
+                                      return;
+                                    }
+                                    const raw = customDrafts[draftKey].trim();
+                                    setCustomDrafts((prev) => {
+                                      const copy = { ...prev };
+                                      delete copy[draftKey];
+                                      return copy;
+                                    });
                                     if (raw === "") {
                                       handleParamChange(
                                         selectedTemplate.id,
@@ -916,9 +931,14 @@ export function WorkoutsView() {
                                       clamped,
                                     );
                                   }}
-                                  className="tabular-nums w-14 bg-transparent py-0.5 text-xs font-medium text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.currentTarget.blur();
+                                    }
+                                  }}
+                                  className="w-14 bg-transparent font-mono font-medium tabular-nums text-ink-primary placeholder:text-ink-muted"
                                 />
-                                <span className="text-[11px] text-zinc-500">
+                                <span className="font-mono text-ink-muted">
                                   {param.customNumber.unit}
                                 </span>
                               </label>
@@ -931,19 +951,19 @@ export function WorkoutsView() {
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-3">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-primary/8 bg-surface-canvas px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tabular-nums text-ink-secondary">
                   <span>
-                    FTP: <strong className="text-zinc-100">{ftpWatts} W</strong>
+                    FTP <span className="text-ink-primary">{ftpWatts} W</span>
                   </span>
                   {selectedMeta.hasPreSwitch ? (
                     <>
-                      <span className="text-zinc-600">·</span>
+                      <span className="text-ink-primary/20">·</span>
                       <span>
-                        Pre-Switch:{" "}
-                        <strong className="text-zinc-100">
+                        Pre-Switch{" "}
+                        <span className="text-ink-primary">
                           {(settings?.preSwitchSec ?? 2.5).toFixed(1)} s
-                        </strong>
+                        </span>
                       </span>
                     </>
                   ) : null}
@@ -951,30 +971,30 @@ export function WorkoutsView() {
                   selectedMeta.konterGrade !== null &&
                   selectedMeta.zweikampfGrade !== null ? (
                     <>
-                      <span className="text-zinc-600">·</span>
+                      <span className="text-ink-primary/20">·</span>
                       <span>
-                        Konter:{" "}
-                        <strong className="text-emerald-400">
+                        Konter{" "}
+                        <span className="text-accent">
                           {formatGrade(selectedMeta.konterGrade)}
-                        </strong>
+                        </span>
                       </span>
-                      <span className="text-zinc-600">·</span>
+                      <span className="text-ink-primary/20">·</span>
                       <span>
-                        Zweikampf:{" "}
-                        <strong className="text-amber-300">
+                        Zweikampf{" "}
+                        <span className="text-accent">
                           {formatGrade(selectedMeta.zweikampfGrade)}
-                        </strong>
+                        </span>
                       </span>
                     </>
                   ) : selectedMeta.hasSprintBlocks &&
                     selectedMeta.sprintGrade !== null ? (
                     <>
-                      <span className="text-zinc-600">·</span>
+                      <span className="text-ink-primary/20">·</span>
                       <span>
-                        Sprint:{" "}
-                        <strong className="text-emerald-400">
+                        Sprint{" "}
+                        <span className="text-accent">
                           {formatGrade(selectedMeta.sprintGrade)}
-                        </strong>
+                        </span>
                       </span>
                     </>
                   ) : null}
@@ -988,9 +1008,9 @@ export function WorkoutsView() {
                     activeWorkoutStatus === "paused"
                   }
                   onClick={() => void handleStart()}
-                  className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink-primary px-5 text-sm font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:text-ink-secondary"
                 >
-                  <Play className="h-4 w-4 fill-current" />
+                  <Play strokeWidth={1.5} className="size-4 fill-current" />
                   <span>
                     {activeWorkoutStatus === "running"
                       ? "Workout läuft bereits"
@@ -1001,11 +1021,11 @@ export function WorkoutsView() {
                 </button>
               </div>
 
-              <div className="rounded-xl border border-zinc-800 bg-zinc-950/50">
-                <div className="border-b border-zinc-800 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas">
+                <div className="border-b border-ink-primary/8 px-4 py-2.5 text-xs font-medium text-ink-muted">
                   Blöcke ({resolvedSelected.definition.blocks.length})
                 </div>
-                <div className="max-h-56 divide-y divide-zinc-800/60 overflow-y-auto">
+                <div className="max-h-56 divide-y divide-ink-primary/6 overflow-y-auto">
                   {resolvedSelected.definition.blocks.map((block, idx) => {
                     const isSlope = block.mode === "slope";
                     const targetText = isSlope
@@ -1018,30 +1038,30 @@ export function WorkoutsView() {
                     return (
                       <div
                         key={`${block.id}-${idx}`}
-                        className="flex items-center justify-between gap-3 px-4 py-2 text-xs"
+                        className="flex h-9 items-center justify-between gap-3 px-4 text-xs"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="tabular-nums w-6 text-zinc-600">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="w-6 font-mono tabular-nums text-ink-muted">
                             {idx + 1}.
                           </span>
-                          <span className="truncate font-medium text-zinc-200">
+                          <span className="truncate font-medium text-ink-primary">
                             {block.label}
                           </span>
                           {block.reactiveAllowed ? (
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                            <span className="font-mono text-xs text-accent">
                               Reaktiv
                             </span>
                           ) : null}
                         </div>
-                        <div className="flex shrink-0 items-center gap-4 tabular-nums">
+                        <div className="flex shrink-0 items-center gap-4 font-mono tabular-nums">
                           <span
                             className={
-                              isSlope ? "text-amber-300" : "text-sky-300"
+                              isSlope ? "text-accent" : "text-ink-secondary"
                             }
                           >
                             {targetText}
                           </span>
-                          <span className="w-12 text-right text-zinc-400">
+                          <span className="w-12 text-right text-ink-muted">
                             {formatDuration(block.durationSec)}
                           </span>
                         </div>

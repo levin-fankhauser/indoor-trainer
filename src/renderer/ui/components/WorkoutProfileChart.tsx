@@ -1,3 +1,4 @@
+import { useId, useMemo } from "react";
 import { getZoneForPower } from "@shared/training-zones";
 import type { WorkoutBlock, WorkoutDefinition } from "@shared/types";
 import {
@@ -27,10 +28,10 @@ function getBlockIntensityPct(block: WorkoutBlock, ftpWatts: number): number {
 }
 
 function getBlockColor(block: WorkoutBlock, ftpWatts: number): string {
-  if (block.isSprint) return "#ef4444";
-  if (block.reactiveAllowed) return "#f59e0b";
-  if (block.isFtpTestBlock && !block.rampStepWatts) return "#f97316";
-  if (block.mode === "slope") return "#fb923c";
+  if (block.isSprint) return "#e5484d";
+  if (block.reactiveAllowed) return "#eab308";
+  if (block.isFtpTestBlock && !block.rampStepWatts) return "#e87d3e";
+  if (block.mode === "slope") return "#e87d3e";
   const watts = resolveBlockTargetWatts(block, ftpWatts);
   return getZoneForPower(watts, ftpWatts).barColor;
 }
@@ -62,89 +63,127 @@ export function WorkoutProfileChart({
   livePowerTrace,
   compact = false,
 }: WorkoutProfileChartProps) {
+  const stripePatternId = useId();
   const safeFtp = Math.max(50, ftpWatts);
-  const totalSec = Math.max(1, getTotalDurationSec(definition));
+  const totalSec = useMemo(
+    () => Math.max(1, getTotalDurationSec(definition)),
+    [definition],
+  );
   const width = 600;
-  const topPad = compact ? 4 : 10;
+  const topPad = compact ? 4 : 12;
   const bottomPad = compact ? 2 : 12;
   const chartH = height - topPad - bottomPad;
 
-  const blockMaxPct = Math.max(
-    130,
-    ...definition.blocks.map((b) => getBlockIntensityPct(b, safeFtp)),
-  );
-  const maxLivePowerWatts =
-    livePowerTrace && livePowerTrace.length > 0
-      ? Math.max(...livePowerTrace.map((pt) => pt.powerW))
-      : 0;
-  const maxLivePct = maxLivePowerWatts > 0 ? (maxLivePowerWatts / safeFtp) * 100 : 0;
+  const blockMaxPct = useMemo(() => {
+    let max = 130;
+    for (let i = 0; i < definition.blocks.length; i++) {
+      const pct = getBlockIntensityPct(definition.blocks[i], safeFtp);
+      if (pct > max) max = pct;
+    }
+    return max;
+  }, [definition.blocks, safeFtp]);
+
+  const maxLivePowerWatts = useMemo(() => {
+    if (!livePowerTrace || livePowerTrace.length === 0) return 0;
+    let max = 0;
+    for (let i = 0; i < livePowerTrace.length; i++) {
+      const p = livePowerTrace[i].powerW;
+      if (p > max) max = p;
+    }
+    return max;
+  }, [livePowerTrace]);
+
+  const maxLivePct =
+    maxLivePowerWatts > 0 ? (maxLivePowerWatts / safeFtp) * 100 : 0;
   const maxPct = Math.min(600, Math.max(blockMaxPct, maxLivePct * 1.08));
 
   const ftpY = topPad + chartH * (1 - 100 / maxPct);
   const ftpTopPct = Math.max(4, Math.min(92, (ftpY / height) * 100));
   const scaleMaxWatts = Math.round((maxPct / 100) * safeFtp);
 
-  let cursorSec = 0;
-  const bars = definition.blocks.map((block, index) => {
-    const startSec = cursorSec;
-    cursorSec += Math.max(0, block.durationSec);
-    const x = (startSec / totalSec) * width;
-    const w = Math.max(1, (Math.max(0, block.durationSec) / totalSec) * width);
-    const pct = getBlockIntensityPct(block, safeFtp);
-    const barH = Math.max(4, (pct / maxPct) * chartH);
-    const y = topPad + chartH - barH;
-    const color = getBlockColor(block, safeFtp);
-    const isActive = currentBlockIndex === index;
-    const isPast =
-      currentBlockIndex !== undefined && index < currentBlockIndex;
+  const bars = useMemo(() => {
+    let cursorSec = 0;
+    return definition.blocks.map((block, index) => {
+      const startSec = cursorSec;
+      cursorSec += Math.max(0, block.durationSec);
+      const x = (startSec / totalSec) * width;
+      const w = Math.max(
+        1,
+        (Math.max(0, block.durationSec) / totalSec) * width,
+      );
+      const pct = getBlockIntensityPct(block, safeFtp);
+      const barH = Math.max(4, (pct / maxPct) * chartH);
+      const y = topPad + chartH - barH;
+      const color = getBlockColor(block, safeFtp);
+      const isActive = currentBlockIndex === index;
+      const isPast =
+        currentBlockIndex !== undefined && index < currentBlockIndex;
 
-    return { index, block, x, w, y, barH, color, isActive, isPast };
-  });
+      return { index, block, x, w, y, barH, color, isActive, isPast };
+    });
+  }, [
+    definition.blocks,
+    totalSec,
+    width,
+    safeFtp,
+    maxPct,
+    chartH,
+    topPad,
+    currentBlockIndex,
+  ]);
 
   const playheadX =
     typeof timelineSec === "number"
       ? Math.max(0, Math.min(width, (timelineSec / totalSec) * width))
       : null;
 
-  const traceSegments =
-    livePowerTrace && livePowerTrace.length > 0
-      ? groupTraceSegments(livePowerTrace).map((seg) => ({
-          segmentId: seg[0].segmentId,
-          coords: seg.map((pt) => {
-            const x = Math.max(0, Math.min(width, (pt.timelineSec / totalSec) * width));
-            const pct = Math.min(maxPct, Math.max(0, (pt.powerW / safeFtp) * 100));
-            const y = topPad + chartH * (1 - pct / maxPct);
-            return { x, y };
-          }),
-        }))
-      : [];
+  const traceSegments = useMemo(() => {
+    if (!livePowerTrace || livePowerTrace.length === 0) return [];
+    return groupTraceSegments(livePowerTrace).map((seg) => ({
+      segmentId: seg[0].segmentId,
+      coords: seg.map((pt) => {
+        const x = Math.max(
+          0,
+          Math.min(width, (pt.timelineSec / totalSec) * width),
+        );
+        const pct = Math.min(maxPct, Math.max(0, (pt.powerW / safeFtp) * 100));
+        const y = topPad + chartH * (1 - pct / maxPct);
+        return { x, y };
+      }),
+    }));
+  }, [livePowerTrace, totalSec, width, maxPct, safeFtp, topPad, chartH]);
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/80 p-2">
+    <div
+      className={`w-full overflow-hidden rounded-xl border border-ink-primary/8 bg-surface-sunken ${
+        compact ? "p-2" : "p-3"
+      }`}
+    >
       <div className="relative w-full" style={{ height }}>
         <svg
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          className="block h-full w-full"
+          className="block size-full"
+          role="img"
           aria-label="Workout-Intensitätsprofil"
         >
           <defs>
             <pattern
-              id="reactive-stripe"
+              id={stripePatternId}
               width="8"
               height="8"
               patternUnits="userSpaceOnUse"
               patternTransform="rotate(45)"
             >
-              <rect width="8" height="8" fill="#f59e0b" fillOpacity="0.35" />
+              <rect width="8" height="8" fill="#eab308" fillOpacity="0.22" />
               <line
                 x1="0"
                 y1="0"
                 x2="0"
                 y2="8"
-                stroke="#fbbf24"
-                strokeWidth="3"
-                strokeOpacity="0.65"
+                stroke="#eab308"
+                strokeWidth="2.5"
+                strokeOpacity="0.55"
               />
             </pattern>
           </defs>
@@ -155,8 +194,7 @@ export function WorkoutProfileChart({
               y1={ftpY}
               x2={width}
               y2={ftpY}
-              stroke="#a1a1aa"
-              strokeOpacity="0.35"
+              stroke="rgba(237, 237, 237, 0.18)"
               strokeDasharray="4 4"
               strokeWidth="1"
             />
@@ -170,11 +208,11 @@ export function WorkoutProfileChart({
                 width={Math.max(1, w - 1)}
                 height={barH}
                 rx="1.5"
-                fill={block.reactiveAllowed ? "url(#reactive-stripe)" : color}
+                fill={block.reactiveAllowed ? `url(#${stripePatternId})` : color}
                 fillOpacity={
-                  isActive ? 0.95 : isPast ? 0.35 : block.reactiveAllowed ? 0.9 : 0.72
+                  isActive ? 0.95 : isPast ? 0.3 : block.reactiveAllowed ? 0.85 : 0.72
                 }
-                stroke={isActive ? "#ffffff" : "none"}
+                stroke={isActive ? "#ededed" : "none"}
                 strokeWidth={isActive ? 1.5 : 0}
               />
             </g>
@@ -187,13 +225,13 @@ export function WorkoutProfileChart({
                 cx={seg.coords[0].x}
                 cy={seg.coords[0].y}
                 r="2.5"
-                fill="#f8fafc"
+                fill="#ededed"
               />
             ) : (
               <polyline
                 key={`${seg.segmentId}-${idx}`}
                 fill="none"
-                stroke="#f8fafc"
+                stroke="#ededed"
                 strokeWidth="2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -211,7 +249,7 @@ export function WorkoutProfileChart({
               y1="0"
               x2={playheadX}
               y2={height}
-              stroke="#fbbf24"
+              stroke="#eab308"
               strokeWidth="2"
               vectorEffect="non-scaling-stroke"
             />
@@ -221,13 +259,13 @@ export function WorkoutProfileChart({
         {!compact ? (
           <>
             <span
-              className="pointer-events-none absolute left-1.5 -translate-y-full pb-0.5 text-[10px] font-semibold text-zinc-400"
+              className="pointer-events-none absolute left-1 -translate-y-full pb-1 font-mono text-xs tabular-nums text-ink-muted"
               style={{ top: `${ftpTopPct}%` }}
             >
               100 % FTP ({safeFtp} W)
             </span>
             {maxLivePct > 160 ? (
-              <span className="pointer-events-none absolute right-1.5 top-1 rounded bg-zinc-950/75 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-zinc-400">
+              <span className="pointer-events-none absolute top-1 right-1 rounded-sm bg-surface-sunken/85 px-2 py-0.5 font-mono text-xs tabular-nums text-ink-muted">
                 Skala bis {scaleMaxWatts} W
               </span>
             ) : null}

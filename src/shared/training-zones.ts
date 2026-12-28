@@ -25,8 +25,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Aktive Regeneration",
     minPct: 0,
     maxPct: 55,
-    colorClass: "text-zinc-300 bg-zinc-500/20 border-zinc-500/40",
-    barColor: "#71717a",
+    colorClass: "text-ink-secondary bg-ink-primary/6 border-ink-primary/12",
+    barColor: "#6e6e77",
   },
   {
     zone: 2,
@@ -34,8 +34,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Grundlagenausdauer",
     minPct: 56,
     maxPct: 75,
-    colorClass: "text-sky-300 bg-sky-500/20 border-sky-500/40",
-    barColor: "#38bdf8",
+    colorClass: "text-[#7cb7e8] bg-[#569cd6]/12 border-[#569cd6]/26",
+    barColor: "#569cd6",
   },
   {
     zone: 3,
@@ -43,8 +43,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Tempo",
     minPct: 76,
     maxPct: 90,
-    colorClass: "text-emerald-300 bg-emerald-500/20 border-emerald-500/40",
-    barColor: "#34d399",
+    colorClass: "text-positive bg-positive/12 border-positive/26",
+    barColor: "#4cc38a",
   },
   {
     zone: 4,
@@ -52,8 +52,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Schwelle (Sweetspot / FTP)",
     minPct: 91,
     maxPct: 105,
-    colorClass: "text-amber-300 bg-amber-500/20 border-amber-500/40",
-    barColor: "#fbbf24",
+    colorClass: "text-accent bg-accent/12 border-accent/28",
+    barColor: "#eab308",
   },
   {
     zone: 5,
@@ -61,8 +61,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "VO2max",
     minPct: 106,
     maxPct: 120,
-    colorClass: "text-orange-300 bg-orange-500/20 border-orange-500/40",
-    barColor: "#fb923c",
+    colorClass: "text-[#f09a64] bg-[#e87d3e]/12 border-[#e87d3e]/28",
+    barColor: "#e87d3e",
   },
   {
     zone: 6,
@@ -70,8 +70,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Anaerobe Kapazität",
     minPct: 121,
     maxPct: 150,
-    colorClass: "text-rose-300 bg-rose-500/20 border-rose-500/40",
-    barColor: "#fb7185",
+    colorClass: "text-[#ee818a] bg-[#e55b66]/12 border-[#e55b66]/28",
+    barColor: "#e55b66",
   },
   {
     zone: 7,
@@ -79,8 +79,8 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Neuromuskulär / Sprint",
     minPct: 151,
     maxPct: null,
-    colorClass: "text-red-200 bg-red-500/25 border-red-500/50",
-    barColor: "#ef4444",
+    colorClass: "text-danger-text bg-[#e5484d]/14 border-[#e5484d]/30",
+    barColor: "#e5484d",
   },
 ];
 

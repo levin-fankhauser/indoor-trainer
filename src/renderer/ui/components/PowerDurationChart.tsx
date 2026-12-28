@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { PDC_WINDOWS_SEC, type PdcBestEntry } from "../../engine/metrics";
 
 export type PdcUnit = "watts" | "wkg";
@@ -41,6 +41,64 @@ const MILESTONES: Array<{ sec: number; label: string; sub: string }> = [
   { sec: 420, label: "7 min", sub: "Halbzeit" },
 ];
 
+function toSmoothPath(pts: Array<{ x: number; y: number }>): string {
+  const n = pts.length;
+  if (n === 0) return "";
+  if (n === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  if (n === 2) {
+    return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+  }
+
+  const dx: number[] = [];
+  const d: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const h = pts[i + 1].x - pts[i].x;
+    dx.push(h);
+    d.push(h === 0 ? 0 : (pts[i + 1].y - pts[i].y) / h);
+  }
+
+  const m: number[] = new Array(n).fill(0);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] === 0 || d[i] === 0 || d[i - 1] * d[i] < 0) {
+      m[i] = 0;
+    } else {
+      const w1 = 2 * dx[i] + dx[i - 1];
+      const w2 = dx[i] + 2 * dx[i - 1];
+      m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+    }
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const alpha = m[i] / d[i];
+      const beta = m[i + 1] / d[i];
+      const sq = alpha * alpha + beta * beta;
+      if (sq > 9) {
+        const tau = 3 / Math.sqrt(sq);
+        m[i] = tau * alpha * d[i];
+        m[i + 1] = tau * beta * d[i];
+      }
+    }
+  }
+
+  let path = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i];
+    const cp1x = pts[i].x + h / 3;
+    const cp1y = pts[i].y + (m[i] * h) / 3;
+    const cp2x = pts[i + 1].x - h / 3;
+    const cp2y = pts[i + 1].y - (m[i + 1] * h) / 3;
+    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
+  }
+  return path;
+}
+
 export function PowerDurationChart({
   primaryPdc,
   primaryMeta,
@@ -53,6 +111,7 @@ export function PowerDurationChart({
   referenceLabel = "All-Time Best",
   showMilestones = true,
 }: PowerDurationChartProps) {
+  const gradId = useId();
   const [hoveredSec, setHoveredSec] = useState<number | null>(null);
   const safeWeight = Math.max(30, weightKg || 75);
   const safeFtp = Math.max(50, ftpWatts || 250);
@@ -66,7 +125,7 @@ export function PowerDurationChart({
   const viewW = 720;
   const padL = 52;
   const padR = 20;
-  const padT = 26;
+  const padT = 28;
   const padB = 34;
   const chartW = viewW - padL - padR;
   const chartH = height - padT - padB;
@@ -124,17 +183,16 @@ export function PowerDurationChart({
 
   const yForVal = (val: number) => padT + chartH * (1 - Math.min(maxVal, val) / maxVal);
 
-  const toPath = (pts: Array<{ sec: number; displayVal: number }>) =>
-    pts
-      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${xForSec(p.sec).toFixed(1)} ${yForVal(p.displayVal).toFixed(1)}`)
-      .join(" ");
-
-  const primaryPath = toPath(primaryPoints);
+  const primaryPath = toSmoothPath(
+    primaryPoints.map((p) => ({ x: xForSec(p.sec), y: yForVal(p.displayVal) })),
+  );
   const primaryArea =
     primaryPoints.length >= 2
       ? `${primaryPath} L ${xForSec(primaryPoints[primaryPoints.length - 1].sec).toFixed(1)} ${(padT + chartH).toFixed(1)} L ${xForSec(primaryPoints[0].sec).toFixed(1)} ${(padT + chartH).toFixed(1)} Z`
       : "";
-  const refPath = toPath(refPoints);
+  const refPath = toSmoothPath(
+    refPoints.map((p) => ({ x: xForSec(p.sec), y: yForVal(p.displayVal) })),
+  );
 
   const focusX1 = xForSec(5);
   const focusX2 = xForSec(420);
@@ -152,34 +210,54 @@ export function PowerDurationChart({
   const hasAnyData = primaryPoints.length > 0 || refPoints.length > 0;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {!hasAnyData ? (
-        <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 text-xs text-zinc-500">
-          Noch keine Leistungsdaten für die Power-Duration-Curve vorhanden.
+        <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-ink-primary/10 bg-surface-sunken text-xs text-ink-muted">
+          Noch keine Leistungsdaten für die Power-Duration-Curve vorhanden
         </div>
       ) : (
-        <div className="relative rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-2">
+        <div className="relative rounded-xl border border-ink-primary/8 bg-surface-sunken p-3">
           <svg
             viewBox={`0 0 ${viewW} ${height}`}
             className="h-auto w-full select-none overflow-visible"
             onMouseLeave={() => setHoveredSec(null)}
           >
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#eab308" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="#eab308" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+
             {/* Radball Focus Band: 5 s – 7 min */}
             <rect
               x={focusX1}
               y={padT}
               width={focusX2 - focusX1}
               height={chartH}
-              fill="rgba(245, 158, 11, 0.08)"
-              stroke="rgba(245, 158, 11, 0.25)"
+              fill="rgba(234, 179, 8, 0.06)"
+            />
+            <line
+              x1={focusX1}
+              x2={focusX1}
+              y1={padT}
+              y2={padT + chartH}
+              stroke="rgba(234, 179, 8, 0.25)"
               strokeDasharray="3 3"
-              rx={4}
+            />
+            <line
+              x1={focusX2}
+              x2={focusX2}
+              y1={padT}
+              y2={padT + chartH}
+              stroke="rgba(234, 179, 8, 0.25)"
+              strokeDasharray="3 3"
             />
             <text
               x={(focusX1 + focusX2) / 2}
-              y={padT - 9}
+              y={padT - 10}
               textAnchor="middle"
-              className="fill-amber-300/90 text-[10px] font-semibold uppercase tracking-wider"
+              className="fill-accent/90 font-mono text-[12px]"
             >
               Radball-Fokus (5 s – 7 min)
             </text>
@@ -194,14 +272,14 @@ export function PowerDurationChart({
                     x2={viewW - padR}
                     y1={y}
                     y2={y}
-                    stroke="rgba(63, 63, 70, 0.45)"
+                    stroke="rgba(237, 237, 237, 0.06)"
                     strokeWidth={1}
                   />
                   <text
                     x={padL - 8}
                     y={y + 3.5}
                     textAnchor="end"
-                    className="fill-zinc-500 text-[10px] tabular-nums"
+                    className="fill-ink-muted font-mono text-[12px] tabular-nums"
                   >
                     {unit === "wkg" ? tick.toFixed(0) : tick}
                   </text>
@@ -212,9 +290,9 @@ export function PowerDurationChart({
             {/* Unit label */}
             <text
               x={padL - 8}
-              y={padT - 9}
+              y={padT - 10}
               textAnchor="end"
-              className="fill-zinc-500 text-[9px] font-semibold uppercase"
+              className="fill-ink-muted font-mono text-[12px]"
             >
               {unit === "wkg" ? "W/kg" : "W"}
             </text>
@@ -230,17 +308,17 @@ export function PowerDurationChart({
                     x2={x}
                     y1={padT + chartH}
                     y2={padT + chartH + 4}
-                    stroke="rgba(82, 82, 91, 0.8)"
+                    stroke="rgba(237, 237, 237, 0.14)"
                   />
                   <text
                     x={x}
                     y={padT + chartH + 18}
                     textAnchor="middle"
-                    className={`text-[10px] tabular-nums ${
-                      inFocus ? "fill-amber-200/80 font-medium" : "fill-zinc-500"
+                    className={`font-mono text-[12px] tabular-nums ${
+                      inFocus ? "fill-ink-secondary" : "fill-ink-muted"
                     }`}
                   >
-                    {DURATION_LABELS[sec] ?? `${sec}s`}
+                    {DURATION_LABELS[sec] ?? `${sec} s`}
                   </text>
                 </g>
               );
@@ -251,34 +329,27 @@ export function PowerDurationChart({
               <path
                 d={refPath}
                 fill="none"
-                stroke="#34d399"
-                strokeWidth={2}
-                strokeDasharray="5 4"
-                opacity={0.85}
+                stroke="#4cc38a"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                opacity={0.9}
               />
             ) : null}
 
             {/* Primary area & line */}
             {primaryArea ? (
-              <path d={primaryArea} fill="url(#pdcGradient)" />
+              <path d={primaryArea} fill={`url(#${gradId})`} />
             ) : null}
             {primaryPoints.length >= 2 ? (
               <path
                 d={primaryPath}
                 fill="none"
-                stroke="#f59e0b"
-                strokeWidth={2.5}
+                stroke="#eab308"
+                strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             ) : null}
-
-            <defs>
-              <linearGradient id="pdcGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.02" />
-              </linearGradient>
-            </defs>
 
             {/* Hover crosshair */}
             {activeSec !== null ? (
@@ -287,7 +358,7 @@ export function PowerDurationChart({
                 x2={xForSec(activeSec)}
                 y1={padT}
                 y2={padT + chartH}
-                stroke="rgba(255, 255, 255, 0.35)"
+                stroke="rgba(237, 237, 237, 0.25)"
                 strokeWidth={1}
               />
             ) : null}
@@ -299,9 +370,9 @@ export function PowerDurationChart({
                 cx={xForSec(pt.sec)}
                 cy={yForVal(pt.displayVal)}
                 r={hoveredSec === pt.sec ? 4.5 : 2.8}
-                fill="#10b981"
-                stroke="#09090b"
-                strokeWidth={1.2}
+                fill="#4cc38a"
+                stroke="#0f0f10"
+                strokeWidth={1.5}
               />
             ))}
 
@@ -333,9 +404,9 @@ export function PowerDurationChart({
                     <circle
                       cx={cx}
                       cy={yForVal(pt.displayVal)}
-                      r={isHovered ? 6 : isPr ? 5 : 4}
-                      fill={isPr ? "#34d399" : "#fbbf24"}
-                      stroke="#09090b"
+                      r={isHovered ? 5.5 : isPr ? 4.5 : 3.5}
+                      fill={isPr ? "#4cc38a" : "#eab308"}
+                      stroke="#0f0f10"
                       strokeWidth={1.5}
                     />
                   ) : null}
@@ -345,50 +416,50 @@ export function PowerDurationChart({
           </svg>
 
           {/* Legend & hover bar */}
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/70 px-2 pt-2 text-[11px]">
-            <div className="flex flex-wrap items-center gap-3 text-zinc-400">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-amber-400" />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/8 px-1 pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-4 text-ink-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-accent" />
                 {primaryLabel}
               </span>
               {referencePdc && refPoints.length > 0 ? (
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-emerald-400" />
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-0.5 w-3.5 border-t border-dashed border-positive" />
                   {referenceLabel}
                 </span>
               ) : null}
             </div>
 
             {activeSec !== null ? (
-              <div className="flex flex-wrap items-center gap-2 tabular-nums text-zinc-200">
-                <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-semibold text-amber-300">
+              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-ink-primary">
+                <span className="text-accent">
                   {DURATION_LABELS[activeSec] ?? `${activeSec} s`}
                 </span>
                 {activePrimaryW !== undefined ? (
                   <>
-                    <span className="font-semibold">
+                    <span className="font-medium">
                       {formatVal(activePrimaryW)}
                     </span>
-                    <span className="text-zinc-500">
-                      ({Math.round((activePrimaryW / safeFtp) * 100)} % FTP)
+                    <span className="text-ink-muted">
+                      {Math.round((activePrimaryW / safeFtp) * 100)} % FTP
                     </span>
                   </>
                 ) : null}
                 {activeRefW !== undefined ? (
-                  <span className="text-emerald-400">
-                    Best: {formatVal(activeRefW)}
+                  <span className="text-positive">
+                    Best {formatVal(activeRefW)}
                   </span>
                 ) : null}
                 {activeMeta ? (
-                  <span className="max-w-[200px] truncate text-zinc-400">
+                  <span className="max-w-50 truncate text-ink-muted">
                     · {activeMeta.sessionTitle} (
                     {new Date(activeMeta.startedAt).toLocaleDateString("de-CH")})
                   </span>
                 ) : null}
               </div>
             ) : (
-              <span className="text-zinc-500">
-                Mit der Maus über einen Punkt fahren für Details
+              <span className="text-ink-muted">
+                Punkt fokussieren für Einzelwerte
               </span>
             )}
           </div>
@@ -396,7 +467,7 @@ export function PowerDurationChart({
       )}
 
       {showMilestones ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 border-t border-ink-primary/8 pt-4 sm:grid-cols-4">
           {MILESTONES.map((m) => {
             const w = primaryPdc[String(m.sec)];
             const refW = referencePdc?.[String(m.sec)];
@@ -407,24 +478,19 @@ export function PowerDurationChart({
             const meta = primaryMeta?.[String(m.sec)];
 
             return (
-              <div
-                key={m.sec}
-                className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-3 py-2"
-              >
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-500">
+              <div key={m.sec}>
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                   <span>
                     {m.label} · {m.sub}
                   </span>
                   {isPr ? (
-                    <span className="rounded bg-emerald-500/20 px-1 py-0.2 text-[9px] font-bold text-emerald-300">
-                      PR
-                    </span>
+                    <span className="font-mono text-positive">Bestwert</span>
                   ) : null}
                 </div>
-                <div className="mt-1 tabular-nums text-base font-bold text-amber-300">
+                <div className="mt-1 font-mono text-lg leading-none font-medium tabular-nums text-ink-primary">
                   {typeof w === "number" ? formatVal(w) : "—"}
                 </div>
-                <div className="tabular-nums text-[10px] text-zinc-500">
+                <div className="mt-1 truncate font-mono text-xs tabular-nums text-ink-muted">
                   {typeof w === "number"
                     ? unit === "wkg"
                       ? `${Math.round(w)} W · ${Math.round((w / safeFtp) * 100)} % FTP`

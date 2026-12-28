@@ -114,6 +114,7 @@ function makeFixedHalfBlocks(
         gradeOverride,
         {
           seriesIndex,
+          ...(i === 1 ? { whistle: "kickoff" as const } : {}),
           cueText: "All-Out (> 150 % FTP)",
         },
       ),
@@ -136,7 +137,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-antritt",
     name: "Antrittstraining (Drehmoment)",
     shortDescription:
-      "All-Out-Sprints aus ~30 RPM mit automatischem ERG→Slope Pre-Switch.",
+      "All-Out-Sprints aus ~30 RPM mit automatischem ERG→Slope Pre-Switch",
     category: "radball",
     params: [
       {
@@ -217,7 +218,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               {
                 cadenceTargetRpm: 30,
                 seriesIndex: s,
-                cueText: "MAXIMALER ANTRITT!",
+                cueText: "Maximaler Antritt",
               },
             ),
           );
@@ -269,7 +270,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-match-fix",
     name: "Radball-Match-Simulator (Fix 15/15)",
     shortDescription:
-      "Exakt 2 × 7 Min. mit 2 Min. Halbzeitpause · 15 s All-Out / 15 s Rollen.",
+      "Exakt 2 × 7 Min. mit 2 Min. Halbzeitpause · 15 s All-Out / 15 s Rollen",
     category: "radball",
     params: [
       {
@@ -304,6 +305,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
           durationSec: 120,
           mode: "erg",
           targetFtpPct: 45,
+          whistle: "halftime",
           cueText: "Exakt 2 Minuten Halbzeit",
         },
         ...makeFixedHalfBlocks("h2", "2. Halbzeit", gradeOverride, 2),
@@ -313,6 +315,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
           durationSec: 300,
           mode: "erg",
           targetFtpPct: 45,
+          whistle: "fulltime",
           cueText: "Locker ausfahren",
         },
       ];
@@ -331,7 +334,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-match-reactive",
     name: "Radball-Match-Simulator (Reaktiv)",
     shortDescription:
-      "2 × 7 Min. mit zufälligen Kommandos („Konter!“, „Zweikampf!“) alle 20–45 s.",
+      "2 × 7 Min. mit zufälligen Kommandos („Konter“, „Zweikampf“) alle 20–45 s",
     category: "radball",
     params: [
       {
@@ -387,22 +390,22 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             commands: [
               {
                 id: "konter",
-                label: "Konter!",
+                label: "Konter",
                 durationSec: 6,
                 useSprintGear: true,
                 ...(gradeOverride !== undefined ? { gradePct: gradeOverride } : {}),
-                cueText: "6 s All-Out Sprint!",
+                cueText: "6 s All-Out Sprint",
               },
               {
                 id: "zweikampf",
-                label: "Zweikampf!",
+                label: "Zweikampf",
                 durationSec: 15,
                 useSprintGear: true,
                 ...(gradeOverride !== undefined
                   ? { gradePct: gradeOverride + 1.5 }
                   : {}),
                 cadenceTargetRpm: 55,
-                cueText: "15 s hohes Drehmoment im Sitzen!",
+                cueText: "15 s hohes Drehmoment im Sitzen",
               },
             ],
           },
@@ -422,8 +425,9 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               mode: "erg",
               targetFtpPct: 65,
               reactiveAllowed: true,
+              whistle: "kickoff",
               seriesIndex: 1,
-              cueText: "Auf Spielkommandos achten!",
+              cueText: "Auf Spielkommandos achten",
             },
             {
               id: "ht",
@@ -431,6 +435,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               durationSec: 120,
               mode: "erg",
               targetFtpPct: 45,
+              whistle: "halftime",
               cueText: "Exakt 2 Minuten Halbzeit",
             },
             {
@@ -440,8 +445,9 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               mode: "erg",
               targetFtpPct: 65,
               reactiveAllowed: true,
+              whistle: "kickoff",
               seriesIndex: 2,
-              cueText: "2. Halbzeit — volle Konzentration!",
+              cueText: "2. Halbzeit — volle Konzentration",
             },
             {
               id: "cd",
@@ -449,6 +455,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               durationSec: 300,
               mode: "erg",
               targetFtpPct: 45,
+              whistle: "fulltime",
               cueText: "Locker ausfahren",
             },
           ],
@@ -460,7 +467,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-turnier",
     name: "Turnier-Simulation",
     shortDescription:
-      "3–4 aufeinanderfolgende Radball-Matches (je 2 × 7 Min.) mit Spielpausen.",
+      "3–4 aufeinanderfolgende Radball-Matches (je 2 × 7 Min.) mit Spielpausen",
     category: "radball",
     params: [
       {
@@ -526,6 +533,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             durationSec: 120,
             mode: "erg",
             targetFtpPct: 45,
+            whistle: "halftime",
             cueText: "2 Min. Halbzeit",
           });
           blocks.push(
@@ -544,8 +552,9 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             mode: "erg",
             targetFtpPct: 65,
             reactiveAllowed: true,
+            whistle: "kickoff",
             seriesIndex: m,
-            cueText: `Spiel ${m}/${matchCount} — Anpfiff!`,
+            cueText: `Spiel ${m}/${matchCount} — Anpfiff`,
           });
           blocks.push({
             id: `m${m}-ht`,
@@ -553,6 +562,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             durationSec: 120,
             mode: "erg",
             targetFtpPct: 45,
+            whistle: "halftime",
             cueText: "2 Min. Halbzeit",
           });
           blocks.push({
@@ -562,8 +572,9 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             mode: "erg",
             targetFtpPct: 65,
             reactiveAllowed: true,
+            whistle: "kickoff",
             seriesIndex: m,
-            cueText: `Spiel ${m}/${matchCount} — 2. Halbzeit!`,
+            cueText: `Spiel ${m}/${matchCount} — 2. Halbzeit`,
           });
         }
 
@@ -574,6 +585,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             durationSec: breakMin * 60,
             mode: "erg",
             targetFtpPct: 45,
+            whistle: "fulltime",
             cueText: `${breakMin} Min. Spielpause — locker bleiben`,
           });
         }
@@ -585,6 +597,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
         durationSec: 300,
         mode: "erg",
         targetFtpPct: 45,
+        whistle: "fulltime",
         cueText: "Turnier-Cool-down",
       });
 
@@ -602,24 +615,24 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
                   commands: [
                     {
                       id: "konter",
-                      label: "Konter!",
+                      label: "Konter",
                       durationSec: 6,
                       useSprintGear: true,
                       ...(gradeOverride !== undefined
                         ? { gradePct: gradeOverride }
                         : {}),
-                      cueText: "6 s All-Out Sprint!",
+                      cueText: "6 s All-Out Sprint",
                     },
                     {
                       id: "zweikampf",
-                      label: "Zweikampf!",
+                      label: "Zweikampf",
                       durationSec: 15,
                       useSprintGear: true,
                       ...(gradeOverride !== undefined
                         ? { gradePct: gradeOverride + 1.5 }
                         : {}),
                       cadenceTargetRpm: 55,
-                      cueText: "15 s hohes Drehmoment im Sitzen!",
+                      cueText: "15 s hohes Drehmoment im Sitzen",
                     },
                   ],
                 },
@@ -634,7 +647,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-zone2",
     name: "Zone 2 (Grundlagenausdauer)",
     shortDescription:
-      "Konstante aerobe Basis (60–75 % FTP) im ERG-Modus für schnelle Erholung.",
+      "Konstante aerobe Basis (60–75 % FTP) im ERG-Modus für schnelle Erholung",
     category: "endurance",
     params: [
       {
@@ -706,7 +719,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-sweetspot",
     name: "Sweetspot",
     shortDescription:
-      "2 × 15 Min. oder 3 × 10 Min. bei 88–94 % FTP (5 Min. Pause dazwischen).",
+      "2 × 15 Min. oder 3 × 10 Min. bei 88–94 % FTP (5 Min. Pause dazwischen)",
     category: "endurance",
     params: [
       {
@@ -798,7 +811,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-over-under",
     name: "Over-Under",
     shortDescription:
-      "Wechsel zwischen 2 Min. Under (92 % FTP) und 1 Min. Over (108 % FTP).",
+      "Wechsel zwischen 2 Min. Under (92 % FTP) und 1 Min. Over (108 % FTP)",
     category: "endurance",
     params: [
       {
@@ -890,7 +903,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-ftp-20min",
     name: "FTP-Test (20 Minuten)",
     shortDescription:
-      "Klassischer 20-Min.-Test inkl. 5-Min.-Vorbelastung (FTP = Ø 20 min × 0,95).",
+      "Klassischer 20-Min.-Test inkl. 5-Min.-Vorbelastung (FTP = Ø 20 min × 0,95)",
     category: "diagnostic",
     params: [
       {
@@ -979,7 +992,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
     id: "builtin-ftp-ramp",
     name: "FTP-Test (Ramp-Test)",
     shortDescription:
-      "Stufenweise Steigerung bis Abbruch (FTP ≈ 75 % der letzten vollen 60-s-Stufe).",
+      "Stufenweise Steigerung bis Abbruch (FTP ≈ 75 % der letzten vollen 60-s-Stufe)",
     category: "diagnostic",
     params: [
       {
@@ -1038,7 +1051,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
         durationSec: 300,
         mode: "erg",
         targetFtpPct: 45,
-        cueText: "Geschafft! Locker ausfahren",
+        cueText: "Geschafft — locker ausfahren",
       });
 
       return {

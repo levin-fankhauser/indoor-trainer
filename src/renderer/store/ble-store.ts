@@ -111,6 +111,7 @@ interface BleState {
   lastActionFeedback: ActionFeedback | null;
   hudCompact: boolean;
   pauseOverlayOpen: boolean;
+  pauseOverlayIntent: "pause" | "finish";
   lapCount: number;
   learnTarget: { context: MappingContext; action: AppAction } | null;
   learnMessage: string | null;
@@ -152,7 +153,8 @@ interface BleState {
   setLastActionFeedback: (feedback: ActionFeedback | null) => void;
   toggleHudCompact: () => void;
   setHudCompact: (compact: boolean) => void;
-  setPauseOverlayOpen: (open: boolean) => void;
+  setPauseOverlayOpen: (open: boolean, intent?: "pause" | "finish") => void;
+  setPauseOverlayIntent: (intent: "pause" | "finish") => void;
   incrementLapCount: () => void;
   setLearnTarget: (target: { context: MappingContext; action: AppAction } | null) => void;
   setLearnMessage: (message: string | null) => void;
@@ -192,6 +194,7 @@ export const useBleStore = create<BleState>((set) => ({
   lastActionFeedback: null,
   hudCompact: false,
   pauseOverlayOpen: false,
+  pauseOverlayIntent: "pause",
   lapCount: 0,
   learnTarget: null,
   learnMessage: null,
@@ -287,7 +290,12 @@ export const useBleStore = create<BleState>((set) => ({
   setLastActionFeedback: (feedback) => set({ lastActionFeedback: feedback }),
   toggleHudCompact: () => set((s) => ({ hudCompact: !s.hudCompact })),
   setHudCompact: (compact) => set({ hudCompact: compact }),
-  setPauseOverlayOpen: (open) => set({ pauseOverlayOpen: open }),
+  setPauseOverlayOpen: (open, intent) =>
+    set({
+      pauseOverlayOpen: open,
+      pauseOverlayIntent: open ? (intent ?? "pause") : "pause",
+    }),
+  setPauseOverlayIntent: (pauseOverlayIntent) => set({ pauseOverlayIntent }),
   incrementLapCount: () => set((s) => ({ lapCount: s.lapCount + 1 })),
   setLearnTarget: (target) => set({ learnTarget: target }),
   setLearnMessage: (message) => set({ learnMessage: message }),

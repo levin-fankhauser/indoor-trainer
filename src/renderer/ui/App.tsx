@@ -1,27 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
   Bluetooth,
   BluetoothSearching,
   Dumbbell,
-  Gauge,
-  Gamepad2,
-  HeartPulse,
   History,
   Play,
   Save,
   Settings,
   Trash2,
+  X,
 } from "lucide-react";
 import type { MenuAction } from "@shared/types";
 import { deviceManager } from "../ble/device-manager";
-import type { BleConnectionState } from "../ble/ftms-client";
 import { workoutController } from "../engine/workout-controller";
 import { useAppStore, type ActiveView } from "../store/app-store";
 import { useBleStore } from "../store/ble-store";
 import { useWorkoutStore } from "../store/workout-store";
 import { BleDevicePickerModal } from "./components/BleDevicePickerModal";
+import {
+  ActionFeedbackPill,
+  HeaderDeviceStatus,
+} from "./components/HeaderDeviceStatus";
+import { getMappedInputId, Keycap } from "./components/Keycap";
+import { Modal } from "./components/Modal";
 import { SessionSummaryModal } from "./components/SessionSummaryModal";
 import { HistoryView } from "./views/HistoryView";
 import { LiveHudView } from "./views/LiveHudView";
@@ -41,6 +44,21 @@ const NAV_ITEMS: Array<{
 
 const VIEW_ORDER: ActiveView[] = ["hud", "workouts", "history", "settings"];
 
+function findNextEnabledIndex(
+  items: ReadonlyArray<{ disabled: boolean }>,
+  current: number,
+  delta: 1 | -1,
+): number {
+  if (items.length === 0) return current;
+  for (let step = 1; step <= items.length; step++) {
+    const next = (current + delta * step + items.length * step) % items.length;
+    if (!items[next]?.disabled) {
+      return next;
+    }
+  }
+  return current;
+}
+
 export function App() {
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
@@ -52,20 +70,18 @@ export function App() {
   const settings = useAppStore((s) => s.settings);
   const gearProfiles = useAppStore((s) => s.gearProfiles);
   const mappings = useAppStore((s) => s.mappings);
+  const isFullScreen = useAppStore((s) => s.isFullScreen);
 
   const trainer = useBleStore((s) => s.trainer);
   const ride = useBleStore((s) => s.ride);
   const hr = useBleStore((s) => s.hr);
-  const hrBpm = useBleStore((s) => s.hrBpm);
-  const rideRole = useBleStore((s) => s.rideRole);
-  const rideBatteryPct = useBleStore((s) => s.rideBatteryPct);
   const slaveBanner = useBleStore((s) => s.slaveBanner);
   const picker = useBleStore((s) => s.picker);
   const pickerVisible = picker.visible;
   const learnTarget = useBleStore((s) => s.learnTarget);
   const pauseOverlayOpen = useBleStore((s) => s.pauseOverlayOpen);
+  const pauseOverlayIntent = useBleStore((s) => s.pauseOverlayIntent);
   const setPauseOverlayOpen = useBleStore((s) => s.setPauseOverlayOpen);
-  const lastActionFeedback = useBleStore((s) => s.lastActionFeedback);
   const hudCompact = useBleStore((s) => s.hudCompact);
 
   const workoutStatus = useWorkoutStore((s) => s.status);
@@ -75,15 +91,242 @@ export function App() {
   );
   const isWorkoutActive =
     workoutStatus === "running" || workoutStatus === "paused";
-  const hideSidebar = activeView === "hud" && hudCompact && navZone !== "sidebar";
+  const hideCockpitChrome =
+    activeView === "hud" && hudCompact && navZone !== "sidebar";
+  const trainerNeedsReconnect =
+    isWorkoutActive &&
+    trainerDisconnectedDuringWorkout &&
+    trainer.status !== "connected";
 
   const [pauseMenuIndex, setPauseMenuIndex] = useState(0);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [dismissedErrors, setDismissedErrors] = useState<Record<string, string>>(
+    {},
+  );
+
+  const pauseMenuItems = useMemo(() => {
+    if (confirmDiscard) {
+      return [
+        {
+          id: "cancel-discard",
+          label: "Abbrechen",
+          icon: Play,
+          onSelect: () => {
+            setConfirmDiscard(false);
+            setPauseMenuIndex(0);
+          },
+          danger: false,
+          disabled: false,
+          primary: false,
+        },
+        {
+          id: "confirm-discard",
+          label: "Endgültig verwerfen",
+          icon: Trash2,
+          onSelect: () => {
+            setConfirmDiscard(false);
+            void workoutController.discard();
+          },
+          danger: true,
+          disabled: false,
+          primary: false,
+        },
+      ];
+    }
+
+    if (isWorkoutActive) {
+      const items: Array<{
+        id: string;
+        label: string;
+        icon: typeof Play;
+        onSelect: () => void;
+        danger: boolean;
+        disabled: boolean;
+        primary: boolean;
+      }> = [];
+
+      if (trainerNeedsReconnect) {
+        items.push({
+          id: "reconnect",
+          label:
+            trainer.status === "scanning" || trainer.status === "connecting"
+              ? "Verbinde Trainer..."
+              : "Trainer neu verbinden",
+          icon: Bluetooth,
+          onSelect: () => deviceManager.connectTrainer(),
+          danger: false,
+          disabled:
+            trainer.status === "scanning" || trainer.status === "connecting",
+          primary: true,
+        });
+      }
+
+      items.push(
+        {
+          id: "resume",
+          label: "Fortsetzen",
+          icon: Play,
+          onSelect: () => {
+            if (trainerNeedsReconnect) return;
+            workoutController.resume();
+          },
+          danger: false,
+          disabled: trainerNeedsReconnect,
+          primary: false,
+        },
+        {
+          id: "finish",
+          label: "Beenden & speichern",
+          icon: Save,
+          onSelect: () => workoutController.finishAndSave(),
+          danger: false,
+          disabled: false,
+          primary: false,
+        },
+        {
+          id: "discard",
+          label: "Verwerfen",
+          icon: Trash2,
+          onSelect: () => {
+            setConfirmDiscard(true);
+            setPauseMenuIndex(0);
+          },
+          danger: true,
+          disabled: false,
+          primary: false,
+        },
+      );
+      return items;
+    }
+
+    return [
+      {
+        id: "resume-idle",
+        label: "Fortsetzen",
+        icon: Play,
+        onSelect: () => setPauseOverlayOpen(false),
+        danger: false,
+        disabled: false,
+        primary: false,
+      },
+      {
+        id: "settings",
+        label: "Zu den Einstellungen",
+        icon: Settings,
+        onSelect: () => {
+          setPauseOverlayOpen(false);
+          setActiveView("settings");
+          setNavZone("content");
+        },
+        danger: false,
+        disabled: false,
+        primary: false,
+      },
+      {
+        id: "workouts",
+        label: "Zu den Workouts",
+        icon: Dumbbell,
+        onSelect: () => {
+          setPauseOverlayOpen(false);
+          setActiveView("workouts");
+          setNavZone("content");
+        },
+        danger: false,
+        disabled: false,
+        primary: false,
+      },
+    ];
+  }, [
+    confirmDiscard,
+    isWorkoutActive,
+    trainerNeedsReconnect,
+    trainer.status,
+    setPauseOverlayOpen,
+    setActiveView,
+    setNavZone,
+  ]);
+
+  const pauseMenuIndexRef = useRef(pauseMenuIndex);
+  const confirmDiscardRef = useRef(confirmDiscard);
+  const pauseMenuItemsRef = useRef(pauseMenuItems);
+  const trainerNeedsReconnectRef = useRef(trainerNeedsReconnect);
+
+  useEffect(() => {
+    pauseMenuIndexRef.current = pauseMenuIndex;
+  }, [pauseMenuIndex]);
+
+  useEffect(() => {
+    confirmDiscardRef.current = confirmDiscard;
+  }, [confirmDiscard]);
+
+  useEffect(() => {
+    pauseMenuItemsRef.current = pauseMenuItems;
+  }, [pauseMenuItems]);
+
+  useEffect(() => {
+    trainerNeedsReconnectRef.current = trainerNeedsReconnect;
+  }, [trainerNeedsReconnect]);
+
+  useEffect(() => {
+    if (!pauseOverlayOpen) return;
+    setConfirmDiscard(false);
+    if (trainerNeedsReconnect) {
+      setPauseMenuIndex(0);
+    } else if (isWorkoutActive && pauseOverlayIntent === "finish") {
+      setPauseMenuIndex(1);
+    } else {
+      setPauseMenuIndex(0);
+    }
+    // Reset focus when opening the pause modal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pauseOverlayOpen, pauseOverlayIntent]);
+
+  const handleClosePauseModal = () => {
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+      setPauseMenuIndex(0);
+      return;
+    }
+    if (workoutController.isWorkoutActive()) {
+      if (trainerNeedsReconnect) return;
+      workoutController.resume();
+    } else {
+      setPauseOverlayOpen(false);
+    }
+  };
 
   useEffect(() => {
     void hydrate();
     deviceManager.init();
     workoutController.init();
+
+    const api = window.windowApi;
+    if (api) {
+      void api
+        .getState()
+        .then((state) => useAppStore.getState().setWindowNativeState(state))
+        .catch(() => {});
+    }
+    const unsubState = api?.onStateChange((state) => {
+      useAppStore.getState().setWindowNativeState(state);
+    });
+    const unsubClose = api?.onCloseAction((action) => {
+      void (async () => {
+        try {
+          if (action === "save") {
+            await workoutController.finishAndSaveAsync();
+          } else {
+            await workoutController.discard();
+          }
+        } finally {
+          api.confirmClose();
+        }
+      })();
+    });
+
     return () => {
+      unsubState?.();
+      unsubClose?.();
       workoutController.dispose();
       deviceManager.dispose();
     };
@@ -228,40 +471,48 @@ export function App() {
       // Level 2 — Pause Overlay
       if (ble.pauseOverlayOpen) {
         clearControllerFocus();
+        const items = pauseMenuItemsRef.current;
         const active = workoutController.isWorkoutActive();
-        if (action === "PAUSE_RESUME" || action === "MENU_BACK") {
-          if (active) {
-            workoutController.resume();
+        if (action === "MENU_BACK") {
+          if (confirmDiscardRef.current) {
+            setConfirmDiscard(false);
+            setPauseMenuIndex(0);
+          } else if (active) {
+            if (!trainerNeedsReconnectRef.current) {
+              workoutController.resume();
+            }
+          } else {
+            ble.setPauseOverlayOpen(false);
+          }
+          return;
+        }
+        if (action === "PAUSE_RESUME") {
+          if (confirmDiscardRef.current) {
+            setConfirmDiscard(false);
+            setPauseMenuIndex(0);
+          } else if (active) {
+            if (!trainerNeedsReconnectRef.current) {
+              workoutController.resume();
+            }
           } else {
             ble.setPauseOverlayOpen(false);
           }
           return;
         }
         if (action === "MENU_UP" || action === "MENU_SCROLL_UP") {
-          setPauseMenuIndex((prev) => (prev + 2) % 3);
+          if (items.length === 0) return;
+          setPauseMenuIndex((prev) => findNextEnabledIndex(items, prev, -1));
           return;
         }
         if (action === "MENU_DOWN" || action === "MENU_SCROLL_DOWN") {
-          setPauseMenuIndex((prev) => (prev + 1) % 3);
+          if (items.length === 0) return;
+          setPauseMenuIndex((prev) => findNextEnabledIndex(items, prev, 1));
           return;
         }
         if (action === "MENU_SELECT") {
-          if (active) {
-            if (pauseMenuIndex === 0) {
-              workoutController.resume();
-            } else if (pauseMenuIndex === 1) {
-              workoutController.finishAndSave();
-            } else {
-              void workoutController.discard();
-            }
-          } else if (pauseMenuIndex === 0) {
-            ble.setPauseOverlayOpen(false);
-          } else if (pauseMenuIndex === 1) {
-            ble.setPauseOverlayOpen(false);
-            enterContentView("settings");
-          } else {
-            ble.setPauseOverlayOpen(false);
-            enterContentView("workouts");
+          const current = items[pauseMenuIndexRef.current];
+          if (current && !current.disabled) {
+            current.onSelect();
           }
         }
         return;
@@ -478,13 +729,21 @@ export function App() {
         if (action === "MENU_SELECT" || action === "MENU_RIGHT") {
           if (!detailZone) return;
           const rows = getDetailRows(detailZone);
-          if (rows.length === 0) return;
           const primaryBtn = detailZone.querySelector<HTMLElement>(
             '[data-nav-primary="true"]:not(:disabled)',
           );
           if (primaryBtn) {
             focusEl(primaryBtn);
-          } else {
+            return;
+          }
+          const connectBtn = document.querySelector<HTMLElement>(
+            '[data-nav-connect="true"]:not(:disabled)',
+          );
+          if (connectBtn) {
+            focusEl(connectBtn);
+            return;
+          }
+          if (rows.length > 0) {
             focusEl(pickRowDefault(rows[0]));
           }
         }
@@ -586,7 +845,12 @@ export function App() {
         }
         const mainEl = document.querySelector("main");
         if (!mainEl) return;
-        const items = getFocusables(mainEl);
+        const tagged = Array.from(
+          mainEl.querySelectorAll<HTMLElement>(
+            '[data-nav-item="true"]:not(:disabled)',
+          ),
+        );
+        const items = tagged.length > 0 ? tagged : getFocusables(mainEl);
         if (
           action === "MENU_DOWN" ||
           action === "MENU_RIGHT" ||
@@ -624,180 +888,261 @@ export function App() {
       window.removeEventListener("pointerdown", onPointerDown, true);
       deviceManager.setMenuHandler(null);
     };
-  }, [pauseMenuIndex, setActiveView, setNavZone]);
+  }, [setActiveView, setNavZone]);
 
-  const showFeedback =
-    lastActionFeedback && Date.now() - lastActionFeedback.timestamp < 2500;
+  const menuUpInput = getMappedInputId(mappings, "menu", "MENU_UP", "UP");
+  const menuDownInput = getMappedInputId(mappings, "menu", "MENU_DOWN", "DOWN");
+  const menuSelectInput = getMappedInputId(mappings, "menu", "MENU_SELECT", "A");
+  const menuBackInput = getMappedInputId(mappings, "menu", "MENU_BACK", "B");
+
+  const activeBleError = (
+    [
+      {
+        key: "trainer",
+        label: "Smart-Trainer (FTMS)",
+        slot: trainer,
+        retry: () => deviceManager.connectTrainer(),
+        manual: () => deviceManager.connectTrainer({ manual: true }),
+      },
+      {
+        key: "ride",
+        label: "Zwift Ride",
+        slot: ride,
+        retry: () => deviceManager.connectRide(),
+        manual: () => deviceManager.connectRide({ manual: true }),
+      },
+      {
+        key: "hr",
+        label: "Herzfrequenzsensor",
+        slot: hr,
+        retry: () => deviceManager.connectHr(),
+        manual: () => deviceManager.connectHr({ manual: true }),
+      },
+    ] as const
+  ).find(
+    (entry) =>
+      entry.slot.status === "error" &&
+      Boolean(entry.slot.error) &&
+      dismissedErrors[entry.key] !== entry.slot.error,
+  );
+
+  const platform =
+    typeof window !== "undefined" ? (window.appInfo?.platform ?? "") : "";
+  const isMac = platform === "darwin";
+  const isWin = platform === "win32";
+  const showMacTrafficLightSpacer = isMac && !isFullScreen;
+  const showWinOverlayInset = isWin && !isFullScreen;
+  const cockpitBannerInset = hideCockpitChrome
+    ? showMacTrafficLightSpacer
+      ? "pl-22"
+      : showWinOverlayInset
+        ? "pr-40"
+        : ""
+    : "";
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-zinc-950 text-zinc-100">
-      {!hideSidebar ? (
-        <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-950">
-          <div className="flex items-center gap-3 border-b border-zinc-800/80 px-5 py-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
-              <Gauge className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-semibold tracking-tight text-white">
+    <div className="flex h-screen w-screen overflow-hidden bg-surface-canvas text-ink-primary">
+      {!hideCockpitChrome ? (
+        <aside className="flex w-52 shrink-0 flex-col border-r border-ink-primary/8 bg-surface-sunken lg:w-60">
+          {showMacTrafficLightSpacer ? (
+            <div className="app-drag h-14 shrink-0" aria-hidden="true" />
+          ) : (
+            <div className="app-drag flex h-14 shrink-0 items-center gap-2.5 border-b border-ink-primary/8 px-4">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <circle
+                  cx="9"
+                  cy="9"
+                  r="7.25"
+                  stroke="#eab308"
+                  strokeWidth="1.5"
+                />
+                <circle cx="9" cy="9" r="2.25" fill="#eab308" />
+              </svg>
+              <span className="truncate text-[16px] leading-none font-medium text-ink-primary">
                 Radball Trainer
-              </div>
-              <div className="text-[11px] font-medium text-zinc-500">
-                Indoor Training · FTMS
-              </div>
+              </span>
             </div>
-          </div>
+          )}
 
-          <nav className="flex-1 space-y-1 p-3">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeView === id;
-              const isSidebarFocused =
-                isActive &&
-                navZone === "sidebar" &&
-                !pauseOverlayOpen &&
-                !pickerVisible &&
-                !completedSummary;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setActiveView(id);
-                    setNavZone("content");
-                  }}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                    isSidebarFocused
-                      ? "bg-amber-500/20 text-amber-200 ring-2 ring-amber-400"
-                      : isActive
-                        ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
-                        : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
+          <nav
+            className={`flex-1 px-3 pb-3 ${showMacTrafficLightSpacer ? "" : "pt-2"}`}
+            aria-label="Hauptnavigation"
+          >
+            <div className="px-3 pt-1 pb-2 text-xs text-ink-muted">
+              Navigation
+            </div>
+            <div className="space-y-1">
+              {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+                const isActive = activeView === id;
+                const isSidebarFocused =
+                  isActive &&
+                  navZone === "sidebar" &&
+                  !pauseOverlayOpen &&
+                  !pickerVisible &&
+                  !completedSummary;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => {
+                      setActiveView(id);
+                      setNavZone("content");
+                    }}
+                    className={`relative flex h-9 w-full items-center gap-2.5 rounded-lg border px-3 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
+                      isSidebarFocused
+                        ? "border-accent/60 bg-surface-elevated text-ink-primary"
+                        : isActive
+                          ? "border-ink-primary/8 bg-surface-elevated text-ink-primary"
+                          : "border-transparent text-ink-secondary hover:bg-surface-card hover:text-ink-primary"
+                    }`}
+                  >
+                    <Icon
+                      strokeWidth={1.5}
+                      className={`size-4 shrink-0 ${
+                        isActive ? "text-accent" : "text-ink-muted"
+                      }`}
+                    />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </nav>
 
-          <div className="border-t border-zinc-800/80 px-4 py-3 text-xs text-zinc-500">
+          <div className="space-y-2 border-t border-ink-primary/8 p-4 text-xs text-ink-muted">
             <div className="flex items-center justify-between">
               <span>Aktive FTP</span>
-              <span className="tabular-nums font-semibold text-zinc-200">
+              <span className="font-mono font-medium tabular-nums text-ink-primary">
                 {settings ? `${settings.ftpWatts} W` : "—"}
               </span>
             </div>
-            <div className="mt-1 flex items-center justify-between">
+            <div className="flex items-center justify-between">
               <span>Pre-Switch</span>
-              <span className="tabular-nums text-zinc-300">
+              <span className="font-mono tabular-nums text-ink-secondary">
                 {settings ? `${settings.preSwitchSec.toFixed(1)} s` : "—"}
               </span>
             </div>
-            <div className="mt-2.5 border-t border-zinc-800/70 pt-2 text-[10px] text-zinc-500">
-              {navZone === "sidebar"
-                ? "▲/▼ wählen · A/▶ rein"
-                : "◀ / B zurück ins Menü"}
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-ink-primary/8 pt-3 text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+              {navZone === "sidebar" ? (
+                <>
+                  <Keycap inputId={menuUpInput} />
+                  <Keycap inputId={menuDownInput} />
+                  <span>Wählen</span>
+                  <span className="text-ink-primary/20">·</span>
+                  <Keycap inputId={menuSelectInput} />
+                  <span>Öffnen</span>
+                </>
+              ) : (
+                <>
+                  <Keycap inputId={menuBackInput} />
+                  <span>Menü</span>
+                </>
+              )}
             </div>
           </div>
         </aside>
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-950/90 px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="shrink-0 text-sm font-semibold text-zinc-100">
-              {NAV_ITEMS.find((item) => item.id === activeView)?.label}
-            </span>
-            {showFeedback ? (
-              <span className="truncate rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
-                {lastActionFeedback.inputLabel} → {lastActionFeedback.label}
+        {!hideCockpitChrome ? (
+          <header
+            className={`app-drag flex h-14 shrink-0 items-center justify-between gap-4 border-b border-ink-primary/8 bg-surface-canvas px-6 ${
+              showWinOverlayInset ? "pr-40" : ""
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0 text-sm font-medium text-ink-secondary">
+                {NAV_ITEMS.find((item) => item.id === activeView)?.label}
               </span>
-            ) : null}
-          </div>
+              <ActionFeedbackPill />
+            </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <DeviceChip
-              icon={Bluetooth}
-              label="Trainer"
-              status={trainer.status}
-              detail={
-                trainer.status === "connected"
-                  ? trainer.deviceName || "FTMS"
-                  : trainer.status === "scanning"
-                    ? "Scannt…"
-                    : trainer.status === "connecting"
-                      ? "Verbindet…"
-                      : trainer.status === "error"
-                        ? "Fehler"
-                        : "Verbinden"
-              }
-              onClick={() => deviceManager.connectTrainer()}
-            />
-            <DeviceChip
-              icon={Gamepad2}
-              label="Zwift Ride"
-              status={ride.status}
-              detail={
-                ride.status === "connected"
-                  ? [
-                      rideRole === "master"
-                        ? "L (Master)"
-                        : rideRole === "slave"
-                          ? "R (Slave)"
-                          : "Taste drücken…",
-                      rideBatteryPct !== null ? `${rideBatteryPct}%` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : ride.status === "scanning"
-                    ? "Scannt…"
-                    : ride.status === "connecting"
-                      ? "Verbindet…"
-                      : ride.status === "error"
-                        ? "Fehler"
-                        : "Verbinden"
-              }
-              onClick={() => deviceManager.connectRide()}
-            />
-            <DeviceChip
-              icon={HeartPulse}
-              label="HR"
-              status={hr.status}
-              detail={
-                hr.status === "connected"
-                  ? hrBpm !== null
-                    ? `${hrBpm} BPM`
-                    : "Verbunden"
-                  : hr.status === "scanning"
-                    ? "Scannt…"
-                    : hr.status === "connecting"
-                      ? "Verbindet…"
-                      : hr.status === "error"
-                        ? "Fehler"
-                        : "Verbinden"
-              }
-              onClick={() => deviceManager.connectHr()}
-            />
+            <HeaderDeviceStatus />
+          </header>
+        ) : null}
+
+        {activeBleError ? (
+          <div
+            role="alert"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/35 bg-[#e5484d]/10 px-6 py-2.5 text-xs text-[#f3a3a6] ${cockpitBannerInset}`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <AlertTriangle
+                strokeWidth={1.5}
+                className="size-4 shrink-0 text-danger-text"
+              />
+              <span className="min-w-0 truncate">
+                <span className="font-medium text-ink-primary">
+                  {activeBleError.label}:
+                </span>{" "}
+                {activeBleError.slot.error}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={activeBleError.retry}
+                className="h-7 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color] duration-150 hover:bg-white"
+              >
+                Erneut versuchen
+              </button>
+              <button
+                type="button"
+                onClick={activeBleError.manual}
+                className="h-7 rounded-lg border border-ink-primary/[0.14] bg-surface-elevated px-3 text-xs font-medium text-ink-primary hover:border-ink-primary/24"
+              >
+                Manuell wählen
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDismissedErrors((prev) => ({
+                    ...prev,
+                    [activeBleError.key]: activeBleError.slot.error ?? "",
+                  }))
+                }
+                aria-label="Fehlermeldung schliessen"
+                className="flex size-7 items-center justify-center rounded-lg text-[#f3a3a6] hover:bg-[#e5484d]/20 hover:text-ink-primary"
+              >
+                <X strokeWidth={1.5} className="size-4" />
+              </button>
+            </div>
           </div>
-        </header>
+        ) : null}
 
         {picker.active && picker.autoConnecting && !picker.visible ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/10 px-6 py-2 text-xs text-amber-100">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary ${cockpitBannerInset}`}
+          >
             <div className="flex items-center gap-2">
-              <BluetoothSearching className="h-4 w-4 shrink-0 animate-pulse text-amber-400" />
+              <BluetoothSearching
+                strokeWidth={1.5}
+                className="size-4 shrink-0 text-ink-secondary"
+              />
               <span>{picker.hint}</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => deviceManager.revealPicker()}
-                className="rounded-md bg-amber-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
+                className="h-8 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
               >
                 Manuell wählen
               </button>
               <button
                 type="button"
                 onClick={() => deviceManager.cancelPicker()}
-                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+                className="h-8 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/18"
               >
                 Abbrechen
               </button>
@@ -806,20 +1151,27 @@ export function App() {
         ) : null}
 
         {slaveBanner.visible ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-500/15 px-6 py-2.5 text-xs text-amber-100">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary ${cockpitBannerInset}`}
+          >
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+              <AlertTriangle
+                strokeWidth={1.5}
+                className="size-4 shrink-0 text-accent"
+              />
               <span>
                 {slaveBanner.switchCandidateId
-                  ? "Rechter Controller (Slave) erkannt — der linke Master ist verfügbar."
-                  : "Nur rechter Controller (Slave) aktiv (Fallback-Modus, linke Seite ist aus)."}
+                  ? "Rechter Controller (Slave) erkannt — linker Master ist verfügbar"
+                  : "Nur rechter Controller (Slave) aktiv (Fallback-Modus, linke Seite aus)"}
               </span>
             </div>
             {slaveBanner.switchCandidateId ? (
               <button
                 type="button"
                 onClick={() => deviceManager.switchRideToMaster()}
-                className="rounded-lg bg-amber-500 px-3 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
+                className="h-8 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
               >
                 Auf Links (Master) wechseln
               </button>
@@ -827,35 +1179,47 @@ export function App() {
           </div>
         ) : null}
 
-        {trainerDisconnectedDuringWorkout && isWorkoutActive ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-500/50 bg-red-950/60 px-6 py-2.5 text-xs text-red-100">
+        {trainerDisconnectedDuringWorkout && isWorkoutActive && !pauseOverlayOpen ? (
+          <div
+            role="alert"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/30 bg-[#e5484d]/10 px-6 py-3 text-xs text-[#f3a3a6] ${cockpitBannerInset}`}
+          >
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+              <AlertTriangle
+                strokeWidth={1.5}
+                className="size-4 shrink-0 text-danger-text"
+              />
               <span>
-                Smart-Trainer getrennt — Workout wurde automatisch pausiert. Verbinde
-                den Trainer neu und setze fort.
+                Smart-Trainer getrennt — Workout wurde automatisch pausiert
               </span>
             </div>
             <button
               type="button"
               onClick={() => deviceManager.connectTrainer()}
-              className="rounded-lg bg-red-500 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-400"
+              className="h-8 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
             >
               Neu verbinden
             </button>
           </div>
         ) : null}
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main
+          className={`flex-1 overflow-y-auto ${
+            hideCockpitChrome ? "p-4 xl:p-6" : "p-6"
+          }`}
+        >
           {error ? (
-            <div className="mb-5 rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-200">
-              Fehler beim Laden/Speichern: {error}
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-sm text-[#f3a3a6]"
+            >
+              Fehler beim Laden oder Speichern: {error}
             </div>
           ) : null}
 
           {loading ? (
-            <div className="flex h-full items-center justify-center text-sm text-zinc-400">
-              Initialisiere lokale Datenbank…
+            <div className="flex h-full items-center justify-center text-sm text-ink-secondary">
+              Initialisiere lokale Datenbank
             </div>
           ) : activeView === "hud" ? (
             <LiveHudView />
@@ -872,144 +1236,121 @@ export function App() {
       <BleDevicePickerModal />
       <SessionSummaryModal />
 
-      {pauseOverlayOpen ? (
+      <Modal
+        open={pauseOverlayOpen}
+        onClose={handleClosePauseModal}
+        labelledBy="pause-modal-title"
+        maxWidthClass="max-w-sm"
+        zIndexClass="z-40"
+        closeOnEscape={!trainerNeedsReconnect || confirmDiscard}
+      >
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
+          className="rounded-2xl border border-ink-primary/12 bg-surface-card p-6"
+          onKeyDown={(e) => {
+            const items = pauseMenuItems;
+            if (items.length === 0) return;
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setPauseMenuIndex((prev) => findNextEnabledIndex(items, prev, -1));
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setPauseMenuIndex((prev) => findNextEnabledIndex(items, prev, 1));
+            } else if (e.key === "Enter") {
+              const target = e.target as HTMLElement;
+              if (target.tagName === "BUTTON") return;
+              const current = items[pauseMenuIndex];
+              if (current && !current.disabled) {
+                e.preventDefault();
+                current.onSelect();
+              }
+            }
+          }}
         >
-          <div className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-6 shadow-2xl">
-            <h2 className="text-lg font-semibold text-white">Pausiert</h2>
-            <p className="mt-1 text-xs text-zinc-400">
-              Steuerung per Zwift Ride: ▲/▼ wählen · A bestätigen · Ein/Aus oder B
-              fortsetzen.
+          <h2
+            id="pause-modal-title"
+            className="text-lg font-medium text-ink-primary"
+          >
+            {confirmDiscard
+              ? "Training wirklich verwerfen?"
+              : trainerNeedsReconnect
+                ? "Trainer getrennt"
+                : isWorkoutActive && pauseOverlayIntent === "finish"
+                  ? "Workout beenden?"
+                  : "Pausiert"}
+          </h2>
+
+          {confirmDiscard ? (
+            <p className="mt-2 text-xs/relaxed text-ink-secondary">
+              Alle aufgezeichneten Daten dieser Einheit werden unwiderruflich
+              gelöscht.
             </p>
-            <div className="mt-5 space-y-2">
-              {(isWorkoutActive
-                ? [
-                    {
-                      label: "Fortsetzen",
-                      icon: Play,
-                      onSelect: () => workoutController.resume(),
-                      danger: false,
-                    },
-                    {
-                      label: "Beenden & Speichern",
-                      icon: Save,
-                      onSelect: () => workoutController.finishAndSave(),
-                      danger: false,
-                    },
-                    {
-                      label: "Verwerfen",
-                      icon: Trash2,
-                      onSelect: () => void workoutController.discard(),
-                      danger: true,
-                    },
-                  ]
-                : [
-                    {
-                      label: "Fortsetzen",
-                      icon: Play,
-                      onSelect: () => setPauseOverlayOpen(false),
-                      danger: false,
-                    },
-                    {
-                      label: "Zu den Einstellungen",
-                      icon: Settings,
-                      onSelect: () => {
-                        setPauseOverlayOpen(false);
-                        setActiveView("settings");
-                      },
-                      danger: false,
-                    },
-                    {
-                      label: "Zu den Workouts",
-                      icon: Dumbbell,
-                      onSelect: () => {
-                        setPauseOverlayOpen(false);
-                        setActiveView("workouts");
-                      },
-                      danger: false,
-                    },
-                  ]
-              ).map((item, idx) => {
-                const Icon = item.icon;
-                const focused = pauseMenuIndex === idx;
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={item.onSelect}
-                    onMouseEnter={() => setPauseMenuIndex(idx)}
-                    className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium transition ${
-                      focused
-                        ? item.danger
-                          ? "border-red-500 bg-red-500/20 text-red-200"
-                          : "border-amber-500 bg-amber-500/20 text-amber-200"
-                        : item.danger
-                          ? "border-zinc-800 bg-zinc-950/60 text-red-300 hover:border-red-500/50"
-                          : "border-zinc-800 bg-zinc-950/60 text-zinc-200 hover:border-zinc-600"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
+          ) : trainerNeedsReconnect ? (
+            <div
+              role="alert"
+              className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#e5484d]/35 bg-[#e5484d]/10 px-3.5 py-2.5 text-xs text-[#f3a3a6]"
+            >
+              <AlertTriangle
+                strokeWidth={1.5}
+                className="mt-0.5 size-4 shrink-0 text-danger-text"
+              />
+              <span>
+                Die Bluetooth-Verbindung zum Smart-Trainer wurde unterbrochen.
+                Verbinde ihn erneut, um fortzufahren, oder speichere den
+                bisherigen Stand.
+              </span>
             </div>
+          ) : (
+            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+              <Keycap inputId={menuUpInput} />
+              <Keycap inputId={menuDownInput} />
+              <span>Wählen</span>
+              <span className="text-ink-primary/20">·</span>
+              <Keycap inputId={menuSelectInput} />
+              <span>OK</span>
+              <span className="text-ink-primary/20">·</span>
+              <Keycap inputId={menuBackInput} />
+              <span>Zurück</span>
+            </p>
+          )}
+
+          <div className="mt-5 space-y-2">
+            {pauseMenuItems.map((item, idx) => {
+              const Icon = item.icon;
+              const focused = pauseMenuIndex === idx && !item.disabled;
+              const isConfirmDanger = confirmDiscard && item.danger;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={item.disabled}
+                  onClick={item.onSelect}
+                  onMouseEnter={() => {
+                    if (!item.disabled) setPauseMenuIndex(idx);
+                  }}
+                  className={`flex h-11 w-full items-center gap-3 rounded-lg border px-4 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-ui disabled:cursor-not-allowed disabled:opacity-45 ${
+                    isConfirmDanger
+                      ? focused
+                        ? "border-danger bg-danger text-white"
+                        : "border-danger/70 bg-danger/85 text-white hover:bg-danger"
+                      : item.primary
+                        ? "border-ink-primary bg-ink-primary text-surface-sunken hover:bg-white"
+                        : focused
+                          ? item.danger
+                            ? "border-[#e5484d]/60 bg-[#e5484d]/[0.14] text-[#f3a3a6]"
+                            : "border-accent/60 bg-surface-elevated text-ink-primary"
+                          : item.danger
+                            ? "border-ink-primary/10 bg-surface-canvas text-[#f3a3a6] hover:border-[#e5484d]/45"
+                            : "border-ink-primary/10 bg-surface-canvas text-ink-secondary hover:border-ink-primary/18 hover:text-ink-primary"
+                  }`}
+                >
+                  <Icon strokeWidth={1.5} className="size-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
-      ) : null}
+      </Modal>
     </div>
-  );
-}
-
-function DeviceChip({
-  icon: Icon,
-  label,
-  status,
-  detail,
-  onClick,
-}: {
-  icon: typeof Bluetooth;
-  label: string;
-  status: BleConnectionState;
-  detail: string;
-  onClick: () => void;
-}) {
-  const dotClass =
-    status === "connected"
-      ? "bg-emerald-400"
-      : status === "scanning" || status === "connecting"
-        ? "bg-amber-400 animate-pulse"
-        : status === "error"
-          ? "bg-red-400"
-          : "bg-zinc-600";
-
-  const borderClass =
-    status === "connected"
-      ? "border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20"
-      : status === "error"
-        ? "border-red-500/40 bg-red-500/10 hover:bg-red-500/20"
-        : "border-zinc-800 bg-zinc-900/70 hover:border-zinc-600 hover:bg-zinc-800/80";
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition ${borderClass}`}
-      title={
-        status === "connected"
-          ? `${label} trennen`
-          : `${label} per BLE verbinden`
-      }
-    >
-      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-      <Icon className="h-3.5 w-3.5 text-zinc-300" />
-      <span className="font-medium text-zinc-200">{label}</span>
-      <span className="max-w-28 truncate text-[11px] text-zinc-400">
-        {detail}
-      </span>
-    </button>
   );
 }

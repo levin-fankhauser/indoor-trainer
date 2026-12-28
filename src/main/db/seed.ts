@@ -50,6 +50,7 @@ export function seedDefaults(db: AppDatabase): void {
     ["weightKg", DEFAULT_SETTINGS.weightKg],
     ["audioEnabled", DEFAULT_SETTINGS.audioEnabled],
     ["speechEnabled", DEFAULT_SETTINGS.speechEnabled],
+    ["audioVolume", DEFAULT_SETTINGS.audioVolume],
     ["preSwitchSec", DEFAULT_SETTINGS.preSwitchSec],
     ["activeGearProfileId", DEFAULT_SETTINGS.activeGearProfileId],
     ["ble.trainer.deviceId", DEFAULT_SETTINGS.ble.trainer.deviceId],
