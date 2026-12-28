@@ -32,7 +32,7 @@ Desktop application for indoor cycling training (including sport-specific **Cycl
 ## Development & Commands
 
 ```bash
-# Install dependencies (rebuilds better-sqlite3 for Electron)
+# Install dependencies
 npm install
 
 # Start app in development mode
@@ -53,5 +53,14 @@ npm run dist:mac
 # Package Windows installer (.exe in dist/ — run on Windows or CI)
 npm run dist:win
 ```
+
+## CI & Releases
+
+- **CI (`.github/workflows/ci.yml`):** Runs `lint`, `typecheck`, `test`, and `build` on every push to `main` and every pull request.
+- **Release (`.github/workflows/release.yml`):** Verifies the code (and ensures the tag matches `package.json`), builds unsigned **macOS arm64 (`.dmg`)** and **Windows x64 (`.exe`)** installers in parallel, uploads them as workflow artifacts, and publishes a GitHub Release on `v*` tags (`draft: false`). Can also be triggered manually via **Actions → Run workflow**.
+  ```bash
+  npm version patch
+  git push --follow-tags
+  ```
 
 > **macOS BLE Note:** Do **not** pair your smart trainer, Zwift Ride, or heart rate monitor in macOS System Settings — all devices connect directly inside the app via Web Bluetooth.

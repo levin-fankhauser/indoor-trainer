@@ -18,9 +18,7 @@
     "lint:fix": "oxlint --fix",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:studio": "ELECTRON_RUN_AS_NODE=1 node ./node_modules/electron/cli.js ./node_modules/drizzle-kit/bin.js studio",
-    "rebuild": "node ./node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3",
-    "postinstall": "node ./node_modules/@electron/rebuild/lib/cli.js -f -w better-sqlite3"
+    "db:studio": "ELECTRON_RUN_AS_NODE=1 node ./node_modules/electron/cli.js ./node_modules/drizzle-kit/bin.js studio"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^6.0.1",
@@ -32,7 +30,6 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@electron/rebuild": "^4.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/better-sqlite3": "^9.6.0",
     "@types/react": "^19.3.4",
