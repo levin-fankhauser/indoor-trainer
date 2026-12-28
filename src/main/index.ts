@@ -190,7 +190,7 @@ function createWindow(): BrowserWindow {
     minWidth: WINDOW_DEFAULTS.minWidth,
     minHeight: WINDOW_DEFAULTS.minHeight,
     backgroundColor: "#141415",
-    title: "Radball Indoor Trainer",
+    title: "Indoor Trainer",
     ...(process.platform === "darwin"
       ? {
           titleBarStyle: "hiddenInset" as const,
@@ -314,7 +314,7 @@ app.on("before-quit", () => {
 });
 
 app.whenReady().then(() => {
-  const dbPath = path.join(app.getPath("userData"), "radball-trainer.db");
+  const dbPath = path.join(app.getPath("userData"), "indoor-trainer.db");
   initDatabase({ dbPath });
 
   setupContentSecurityPolicy();

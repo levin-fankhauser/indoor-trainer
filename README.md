@@ -1,6 +1,6 @@
-# Cycle-Ball Indoor Trainer
+# Indoor Trainer
 
-Desktop application for sport-specific **Cycle-Ball** indoor training (match duration: 2 × 7 minutes) — built for **Elite Rivo (FTMS)**, **Zwift Ride**, and optional BLE heart rate monitors on macOS.
+Desktop application for indoor cycling training (including sport-specific **Cycle-Ball** workouts, 2 × 7 min match duration) — built for **Elite Rivo (FTMS)**, **Zwift Ride**, and optional BLE heart rate monitors on macOS.
 
 ## Features
 
@@ -46,6 +46,12 @@ npm test
 
 # Create production build
 npm run build
+
+# Package unsigned macOS installer (.dmg & .app in dist/)
+npm run dist:mac
+
+# Package Windows installer (.exe in dist/ — run on Windows or CI)
+npm run dist:win
 ```
 
 > **macOS BLE Note:** Do **not** pair your smart trainer, Zwift Ride, or heart rate monitor in macOS System Settings — all devices connect directly inside the app via Web Bluetooth.

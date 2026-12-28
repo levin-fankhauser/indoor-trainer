@@ -622,7 +622,7 @@ export function serializeWorkoutToZwo(
   const lines: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<workout_file>",
-    "  <author>Radball Indoor Trainer</author>",
+    "  <author>Indoor Trainer</author>",
     `  <name>${escapeXml(workout.name)}</name>`,
   ];
 

@@ -6,18 +6,18 @@ function getDefaultDbPath(): string {
   const home = os.homedir();
   switch (process.platform) {
     case "darwin":
-      return path.join(home, "Library", "Application Support", "indoor-trainer", "radball-trainer.db");
+      return path.join(home, "Library", "Application Support", "indoor-trainer", "indoor-trainer.db");
     case "win32":
       return path.join(
         process.env.APPDATA ?? path.join(home, "AppData", "Roaming"),
         "indoor-trainer",
-        "radball-trainer.db",
+        "indoor-trainer.db",
       );
     default:
       return path.join(
         process.env.XDG_CONFIG_HOME ?? path.join(home, ".config"),
         "indoor-trainer",
-        "radball-trainer.db",
+        "indoor-trainer.db",
       );
   }
 }

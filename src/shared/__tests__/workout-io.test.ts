@@ -190,7 +190,7 @@ MINUTES WATTS
       200,
     );
 
-    expect(zwo).toContain("<author>Radball Indoor Trainer</author>");
+    expect(zwo).toContain("<author>Indoor Trainer</author>");
     expect(zwo).toContain('Power="1.25"'); // 250 W / 200 W FTP
     expect(zwo).toContain('FlatRoad="1"');
 

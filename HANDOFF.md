@@ -286,7 +286,7 @@ src/
 ### Wichtige SQLite- & Electron-Hinweise
 
 - **`better-sqlite3` ist ein natives Modul:** Mit `@electron/rebuild` gegen die installierte Electron-ABI kompilieren (`postinstall`-Hook) und im Packaging via `asarUnpack` entpacken.
-- **DB-Pfad:** `path.join(app.getPath("userData"), "radball-trainer.db")`.
+- **DB-Pfad:** `path.join(app.getPath("userData"), "indoor-trainer.db")`.
 - **Performance & Sicherheit:** `PRAGMA journal_mode = WAL;` und `PRAGMA foreign_keys = ON;`. Alle DB-Zugriffe strikt im **Main-Prozess** hinter typisierten IPC-Kanälen — Renderer hat keinen direkten Node-/Dateisystem-Zugriff.
 
 ---
@@ -313,36 +313,36 @@ Mehrere `RideInputId`s dürfen auf dieselbe `AppAction` zeigen (gespeichert in `
 
 #### Standardbelegung `ride`-Kontext (Während der Fahrt)
 
-| Aktion | Default-Eingänge | Verhalten |
-|---|---|---|
-| `GEAR_UP` | `SHFT_UP_L`, `SHFT_UP_R` | Virtuellen Gang +1 (Simulation Grade erhöhen) |
-| `GEAR_DOWN` | `SHFT_DN_L`, `SHFT_DN_R` | Virtuellen Gang −1 (Simulation Grade senken) |
-| `SPRINT_MACRO_TOGGLE` | `LEVER_L_NEG`, `LEVER_L_POS`, `LEVER_R_NEG`, `LEVER_R_POS` | 1× drücken → schwerer Antrittsgang; 2× → lockerer Rollgang |
-| `ERG_OFFSET_UP` | `UP` | Ziel-Watt +5 W (im ERG-Modus) |
-| `ERG_OFFSET_DOWN` | `DOWN` | Ziel-Watt −5 W (im ERG-Modus) |
-| `SKIP_INTERVAL` | `RIGHT` | Aktuelles Intervall überspringen |
-| `PREV_INTERVAL` | `LEFT` | Zum vorherigen Intervall springen |
-| `PAUSE_RESUME` | `ONOFF_L`, `ONOFF_R` | **Nur bei kurzem Druck (Release `< 800 ms`)**, damit langes Drücken zum Ausschalten der Controller nichts triggert. Pausiert das Workout und öffnet das Pausen-Overlay (`menu`-Kontext: *Fortsetzen / Beenden & Speichern / Verwerfen*) |
-| `TOGGLE_HUD_MODE` | `A` | Minimalistisches Vollbild-HUD ↔ Detail-/Graph-Ansicht |
-| `TOGGLE_ERG_SLOPE` | `B` | Manueller Moduswechsel ERG ↔ Slope |
-| `TOGGLE_MUTE` | `Y` | Audio-Cues stummschalten / aktivieren |
-| `MARK_LAP` | `Z` | Manuelle Runde / Sprint-Marker setzen |
+| Aktion                | Default-Eingänge                                           | Verhalten                                                                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GEAR_UP`             | `SHFT_UP_L`, `SHFT_UP_R`                                   | Virtuellen Gang +1 (Simulation Grade erhöhen)                                                                                                                                                                                           |
+| `GEAR_DOWN`           | `SHFT_DN_L`, `SHFT_DN_R`                                   | Virtuellen Gang −1 (Simulation Grade senken)                                                                                                                                                                                            |
+| `SPRINT_MACRO_TOGGLE` | `LEVER_L_NEG`, `LEVER_L_POS`, `LEVER_R_NEG`, `LEVER_R_POS` | 1× drücken → schwerer Antrittsgang; 2× → lockerer Rollgang                                                                                                                                                                              |
+| `ERG_OFFSET_UP`       | `UP`                                                       | Ziel-Watt +5 W (im ERG-Modus)                                                                                                                                                                                                           |
+| `ERG_OFFSET_DOWN`     | `DOWN`                                                     | Ziel-Watt −5 W (im ERG-Modus)                                                                                                                                                                                                           |
+| `SKIP_INTERVAL`       | `RIGHT`                                                    | Aktuelles Intervall überspringen                                                                                                                                                                                                        |
+| `PREV_INTERVAL`       | `LEFT`                                                     | Zum vorherigen Intervall springen                                                                                                                                                                                                       |
+| `PAUSE_RESUME`        | `ONOFF_L`, `ONOFF_R`                                       | **Nur bei kurzem Druck (Release `< 800 ms`)**, damit langes Drücken zum Ausschalten der Controller nichts triggert. Pausiert das Workout und öffnet das Pausen-Overlay (`menu`-Kontext: _Fortsetzen / Beenden & Speichern / Verwerfen_) |
+| `TOGGLE_HUD_MODE`     | `A`                                                        | Minimalistisches Vollbild-HUD ↔ Detail-/Graph-Ansicht                                                                                                                                                                                   |
+| `TOGGLE_ERG_SLOPE`    | `B`                                                        | Manueller Moduswechsel ERG ↔ Slope                                                                                                                                                                                                      |
+| `TOGGLE_MUTE`         | `Y`                                                        | Audio-Cues stummschalten / aktivieren                                                                                                                                                                                                   |
+| `MARK_LAP`            | `Z`                                                        | Manuelle Runde / Sprint-Marker setzen                                                                                                                                                                                                   |
 
 > **`POWERUP_L` und `POWERUP_R`** (kleiner oranger Knopf unten am Hebel) bleiben **standardmässig frei** und können jederzeit per „Learn“-Modus individuell belegt werden.
 
 #### Standardbelegung `menu`-Kontext (Im Menü & Pausen-Overlay)
 
-| Aktion | Default-Eingänge | Verhalten |
-|---|---|---|
-| `MENU_UP` | `UP` | Fokus nach oben |
-| `MENU_DOWN` | `DOWN` | Fokus nach unten |
-| `MENU_LEFT` | `LEFT` | Fokus nach links / Tab zurück |
-| `MENU_RIGHT` | `RIGHT` | Fokus nach rechts / Tab vor |
-| `MENU_SELECT` | `A` | Auswählen / Bestätigen / Workout starten |
-| `MENU_BACK` | `B` | Zurück / Overlay schliessen |
-| `PAUSE_RESUME` | `ONOFF_L`, `ONOFF_R` | Im Pausen-Overlay: Workout per kurzem Druck (`< 800 ms`) direkt fortsetzen |
-| `MENU_SCROLL_UP` *(optional)* | `SHFT_UP_L`, `SHFT_UP_R` | Schnelles Scrollen / vorheriger Tab |
-| `MENU_SCROLL_DOWN` *(optional)* | `SHFT_DN_L`, `SHFT_DN_R` | Schnelles Scrollen / nächster Tab |
+| Aktion                          | Default-Eingänge         | Verhalten                                                                  |
+| ------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `MENU_UP`                       | `UP`                     | Fokus nach oben                                                            |
+| `MENU_DOWN`                     | `DOWN`                   | Fokus nach unten                                                           |
+| `MENU_LEFT`                     | `LEFT`                   | Fokus nach links / Tab zurück                                              |
+| `MENU_RIGHT`                    | `RIGHT`                  | Fokus nach rechts / Tab vor                                                |
+| `MENU_SELECT`                   | `A`                      | Auswählen / Bestätigen / Workout starten                                   |
+| `MENU_BACK`                     | `B`                      | Zurück / Overlay schliessen                                                |
+| `PAUSE_RESUME`                  | `ONOFF_L`, `ONOFF_R`     | Im Pausen-Overlay: Workout per kurzem Druck (`< 800 ms`) direkt fortsetzen |
+| `MENU_SCROLL_UP` _(optional)_   | `SHFT_UP_L`, `SHFT_UP_R` | Schnelles Scrollen / vorheriger Tab                                        |
+| `MENU_SCROLL_DOWN` _(optional)_ | `SHFT_DN_L`, `SHFT_DN_R` | Schnelles Scrollen / nächster Tab                                          |
 
 - **„Learn“-Modus in Settings:** Zwei Tabs (**„Während der Fahrt“** & **„Im Menü“**). Nutzer klickt auf eine Aktion → _„Taste oder Hebel am Zwift Ride drücken…“_ → Input wird sofort gespeichert (`controller_mappings`) + Button **„Auf Standard zurücksetzen“**.
 - **Virtuelle Gangstufen (`gear_profiles`):** Konfigurierbare Liste von Steigungswerten (`gradePercent[]`, z. B. 12–16 Gänge von `−2.0 %` bis `+14.0 %`) plus hinterlegter `sprintGearIndex` und `recoveryGearIndex` für das Sprint-Makro.

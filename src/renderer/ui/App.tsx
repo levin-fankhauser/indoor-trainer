@@ -966,7 +966,7 @@ export function App() {
                 <circle cx="9" cy="9" r="2.25" fill="#eab308" />
               </svg>
               <span className="truncate text-[16px] leading-none font-medium text-ink-primary">
-                Radball Trainer
+                Indoor Trainer
               </span>
             </div>
           )}

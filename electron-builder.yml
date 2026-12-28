@@ -1,0 +1,58 @@
+appId: ch.levinfankhauser.indoor-trainer
+productName: Indoor Trainer
+copyright: "Copyright © 2026 Levin Fankhauser"
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - "out/**/*"
+  - "!out/**/*.map"
+
+# better-sqlite3 v13 ships N-API prebuilds for darwin/win32/linux (arm64 + x64)
+# and sets gypfile: false, so no native rebuild step is needed.
+npmRebuild: false
+
+asarUnpack:
+  - "**/node_modules/better-sqlite3/prebuilds/*.node"
+  - "**/node_modules/better-sqlite3/build/Release/*.node"
+
+extraResources:
+  - from: drizzle
+    to: drizzle
+
+mac:
+  category: public.app-category.sports
+  icon: build/icon.icns
+  identity: "-"
+  target:
+    - target: dmg
+  artifactName: "indoor-trainer-${version}-mac-${arch}.${ext}"
+  extendInfo:
+    NSBluetoothAlwaysUsageDescription: "Indoor Trainer benötigt Bluetooth, um sich mit Smart Trainer (FTMS), Zwift Ride und Herzfrequenzsensoren zu verbinden."
+    NSBluetoothPeripheralUsageDescription: "Indoor Trainer benötigt Bluetooth, um sich mit Smart Trainer (FTMS), Zwift Ride und Herzfrequenzsensoren zu verbinden."
+
+dmg:
+  title: "Indoor Trainer"
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "indoor-trainer-${version}-win-${arch}.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
