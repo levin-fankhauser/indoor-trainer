@@ -329,4 +329,132 @@ describe("WorkoutEngine", () => {
     expect(rh.engine.getSnapshot().ergOffsetWatts).toBe(0);
     expect(rh.engine.getSnapshot().targetWatts).toBe(180);
   });
+
+  it("emits effort-end after sprint and natural reactive expiry, not on skip", () => {
+    const sprintDef: WorkoutDefinition = {
+      blocks: [
+        { id: "s1", label: "Sprint", durationSec: 6, mode: "slope", isSprint: true, useSprintGear: true },
+        { id: "r1", label: "Rest", durationSec: 10, mode: "erg", targetWatts: 120 },
+      ],
+    };
+    const sh = createTestHarness(sprintDef);
+    sh.engine.start();
+    sh.advanceSec(6.2);
+    expect(sh.cues.some((c) => c.type === "effort-end")).toBe(true);
+    expect(sh.cues.some((c) => c.type === "end-countdown")).toBe(false);
+
+    const reactiveDef: WorkoutDefinition = {
+      reactive: {
+        enabled: true,
+        minIntervalSec: 10,
+        maxIntervalSec: 10,
+        commands: [{ id: "konter", label: "Konter", durationSec: 6, useSprintGear: true }],
+      },
+      blocks: [
+        { id: "h1", label: "1. HZ", durationSec: 40, mode: "erg", targetWatts: 150, reactiveAllowed: true },
+      ],
+    };
+    const rh = createTestHarness(reactiveDef, { random: () => 0 });
+    rh.engine.start();
+    rh.advanceSec(10.2);
+    expect(rh.cues.some((c) => c.type === "reactive" && c.commandId === "konter")).toBe(true);
+    rh.advanceSec(6.2);
+    expect(rh.cues.some((c) => c.type === "effort-end")).toBe(true);
+    expect(rh.cues.some((c) => c.type === "end-countdown")).toBe(false);
+
+    const skipH = createTestHarness(reactiveDef, { random: () => 0 });
+    skipH.engine.start();
+    skipH.advanceSec(10.2);
+    skipH.engine.skipInterval();
+    expect(skipH.cues.some((c) => c.type === "effort-end")).toBe(false);
+  });
+
+  it("emits go on non-sprint slope blocks and end-countdown on efforts >= 10s", () => {
+    const slopeDef: WorkoutDefinition = {
+      blocks: [
+        { id: "wu", label: "WU", durationSec: 5, mode: "erg", targetWatts: 120 },
+        { id: "tt", label: "20m TT", durationSec: 20, mode: "slope", targetGradePct: 2 },
+      ],
+    };
+    const sh = createTestHarness(slopeDef);
+    sh.engine.start();
+    sh.advanceSec(5.2);
+    expect(sh.cues.some((c) => c.type === "go")).toBe(true);
+
+    const longSprintDef: WorkoutDefinition = {
+      blocks: [
+        { id: "s1", label: "Sprint 15s", durationSec: 15, mode: "slope", isSprint: true, useSprintGear: true },
+        { id: "r1", label: "Rest", durationSec: 15, mode: "erg", targetWatts: 120 },
+      ],
+    };
+    const lh = createTestHarness(longSprintDef);
+    lh.engine.start();
+    lh.advanceSec(15.2);
+    const endTicks = lh.cues
+      .filter((c): c is { type: "end-countdown"; secondsLeft: 3 | 2 | 1 } => c.type === "end-countdown")
+      .map((c) => c.secondsLeft);
+    expect(endTicks).toEqual([3, 2, 1]);
+    expect(lh.cues.some((c) => c.type === "effort-end")).toBe(true);
+
+    const longReactiveDef: WorkoutDefinition = {
+      reactive: {
+        enabled: true,
+        minIntervalSec: 10,
+        maxIntervalSec: 10,
+        commands: [{ id: "zweikampf", label: "Zweikampf", durationSec: 15, useSprintGear: true }],
+      },
+      blocks: [
+        { id: "h1", label: "1. HZ", durationSec: 40, mode: "erg", targetWatts: 150, reactiveAllowed: true },
+      ],
+    };
+    const rlh = createTestHarness(longReactiveDef, { random: () => 0 });
+    rlh.engine.start();
+    rlh.advanceSec(10.2);
+    rlh.advanceSec(15.2);
+    const rEndTicks = rlh.cues
+      .filter((c): c is { type: "end-countdown"; secondsLeft: 3 | 2 | 1 } => c.type === "end-countdown")
+      .map((c) => c.secondsLeft);
+    expect(rEndTicks).toEqual([3, 2, 1]);
+    expect(rlh.cues.some((c) => c.type === "effort-end")).toBe(true);
+  });
+
+  it("emits erg-step only for >= 15 W changes and whistles for match blocks", () => {
+    const ergDef: WorkoutDefinition = {
+      blocks: [
+        { id: "b1", label: "B1", durationSec: 5, mode: "erg", targetWatts: 150 },
+        { id: "b2", label: "B2", durationSec: 5, mode: "erg", targetWatts: 160 }, // +10 W -> silent
+        { id: "b3", label: "B3", durationSec: 5, mode: "erg", targetWatts: 200 }, // +40 W -> up
+        { id: "b4", label: "B4", durationSec: 5, mode: "erg", targetWatts: 140 }, // -60 W -> down
+      ],
+    };
+    const eh = createTestHarness(ergDef);
+    eh.engine.start();
+    eh.advanceSec(15.2);
+    const steps = eh.cues
+      .filter((c): c is { type: "erg-step"; direction: "up" | "down" } => c.type === "erg-step")
+      .map((c) => c.direction);
+    expect(steps).toEqual(["up", "down"]);
+
+    const matchDef: WorkoutDefinition = {
+      blocks: [
+        { id: "wu", label: "WU", durationSec: 5, mode: "erg", targetWatts: 120 },
+        { id: "h1", label: "1. HZ", durationSec: 5, mode: "erg", targetWatts: 160, whistle: "kickoff" },
+        { id: "ht", label: "HT", durationSec: 5, mode: "erg", targetWatts: 110, whistle: "halftime" },
+        { id: "cd", label: "CD", durationSec: 5, mode: "erg", targetWatts: 110, whistle: "fulltime" },
+      ],
+    };
+    const mh = createTestHarness(matchDef);
+    mh.engine.start();
+    mh.advanceSec(15.2);
+    const whistles = mh.cues
+      .filter((c): c is { type: "whistle"; kind: "kickoff" | "halftime" | "fulltime" } => c.type === "whistle")
+      .map((c) => c.kind);
+    expect(whistles).toEqual(["kickoff", "halftime", "fulltime"]);
+    const kickoffCountdown = mh.cues
+      .filter((c): c is { type: "countdown"; secondsLeft: 3 | 2 | 1 } => c.type === "countdown")
+      .map((c) => c.secondsLeft);
+    expect(kickoffCountdown).toEqual([3, 2, 1]);
+    // Whistle supersedes erg-step on those transitions
+    expect(mh.cues.some((c) => c.type === "erg-step")).toBe(false);
+  });
 });

@@ -88,10 +88,13 @@ export interface AppSettings {
   weightKg: number;
   audioEnabled: boolean;
   speechEnabled: boolean;
+  audioVolume: number;
   preSwitchSec: number;
   activeGearProfileId: string;
   ble: BleSavedDevices;
 }
+
+export type MatchWhistleKind = "kickoff" | "halftime" | "fulltime";
 
 export type WorkoutMode = "erg" | "slope" | "resistance";
 
@@ -118,6 +121,7 @@ export interface WorkoutBlock {
   isSprint?: boolean;
   useSprintGear?: boolean;
   reactiveAllowed?: boolean;
+  whistle?: MatchWhistleKind;
   isFtpTestBlock?: boolean;
   rampStepWatts?: number;
   seriesIndex?: number;

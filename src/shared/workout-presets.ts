@@ -114,6 +114,7 @@ function makeFixedHalfBlocks(
         gradeOverride,
         {
           seriesIndex,
+          ...(i === 1 ? { whistle: "kickoff" as const } : {}),
           cueText: "All-Out (> 150 % FTP)",
         },
       ),
@@ -304,6 +305,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
           durationSec: 120,
           mode: "erg",
           targetFtpPct: 45,
+          whistle: "halftime",
           cueText: "Exakt 2 Minuten Halbzeit",
         },
         ...makeFixedHalfBlocks("h2", "2. Halbzeit", gradeOverride, 2),
@@ -313,6 +315,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
           durationSec: 300,
           mode: "erg",
           targetFtpPct: 45,
+          whistle: "fulltime",
           cueText: "Locker ausfahren",
         },
       ];
@@ -422,6 +425,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               mode: "erg",
               targetFtpPct: 65,
               reactiveAllowed: true,
+              whistle: "kickoff",
               seriesIndex: 1,
               cueText: "Auf Spielkommandos achten",
             },
@@ -431,6 +435,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               durationSec: 120,
               mode: "erg",
               targetFtpPct: 45,
+              whistle: "halftime",
               cueText: "Exakt 2 Minuten Halbzeit",
             },
             {
@@ -440,6 +445,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               mode: "erg",
               targetFtpPct: 65,
               reactiveAllowed: true,
+              whistle: "kickoff",
               seriesIndex: 2,
               cueText: "2. Halbzeit — volle Konzentration",
             },
@@ -449,6 +455,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
               durationSec: 300,
               mode: "erg",
               targetFtpPct: 45,
+              whistle: "fulltime",
               cueText: "Locker ausfahren",
             },
           ],
@@ -526,6 +533,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             durationSec: 120,
             mode: "erg",
             targetFtpPct: 45,
+            whistle: "halftime",
             cueText: "2 Min. Halbzeit",
           });
           blocks.push(
@@ -544,6 +552,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             mode: "erg",
             targetFtpPct: 65,
             reactiveAllowed: true,
+            whistle: "kickoff",
             seriesIndex: m,
             cueText: `Spiel ${m}/${matchCount} — Anpfiff`,
           });
@@ -553,6 +562,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             durationSec: 120,
             mode: "erg",
             targetFtpPct: 45,
+            whistle: "halftime",
             cueText: "2 Min. Halbzeit",
           });
           blocks.push({
@@ -562,6 +572,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             mode: "erg",
             targetFtpPct: 65,
             reactiveAllowed: true,
+            whistle: "kickoff",
             seriesIndex: m,
             cueText: `Spiel ${m}/${matchCount} — 2. Halbzeit`,
           });
@@ -574,6 +585,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
             durationSec: breakMin * 60,
             mode: "erg",
             targetFtpPct: 45,
+            whistle: "fulltime",
             cueText: `${breakMin} Min. Spielpause — locker bleiben`,
           });
         }
@@ -585,6 +597,7 @@ export const BUILTIN_PRESET_TEMPLATES: readonly BuiltInPresetTemplate[] = [
         durationSec: 300,
         mode: "erg",
         targetFtpPct: 45,
+        whistle: "fulltime",
         cueText: "Turnier-Cool-down",
       });
 

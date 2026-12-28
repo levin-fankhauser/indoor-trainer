@@ -42,6 +42,7 @@ export function getAppSettings(): AppSettings {
     weightKg: parseJsonValue(map.get("weightKg"), DEFAULT_SETTINGS.weightKg),
     audioEnabled: parseJsonValue(map.get("audioEnabled"), DEFAULT_SETTINGS.audioEnabled),
     speechEnabled: parseJsonValue(map.get("speechEnabled"), DEFAULT_SETTINGS.speechEnabled),
+    audioVolume: parseJsonValue(map.get("audioVolume"), DEFAULT_SETTINGS.audioVolume),
     preSwitchSec: parseJsonValue(map.get("preSwitchSec"), DEFAULT_SETTINGS.preSwitchSec),
     activeGearProfileId: parseJsonValue(
       map.get("activeGearProfileId"),
@@ -96,6 +97,12 @@ export function updateAppSettings(partial: Partial<AppSettings>): AppSettings {
   }
   if (partial.speechEnabled !== undefined) {
     entries.push(["speechEnabled", Boolean(partial.speechEnabled)]);
+  }
+  if (partial.audioVolume !== undefined) {
+    const vol = Number(partial.audioVolume);
+    if (Number.isFinite(vol)) {
+      entries.push(["audioVolume", Math.max(0, Math.min(100, Math.round(vol)))]);
+    }
   }
   if (partial.preSwitchSec !== undefined) {
     entries.push([

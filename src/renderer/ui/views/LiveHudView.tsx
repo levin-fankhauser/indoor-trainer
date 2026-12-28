@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bluetooth,
@@ -177,14 +177,6 @@ export function LiveHudView() {
     deviceManager.setMode("erg");
     deviceManager.setErgWatts(parsed);
   };
-
-  const blockProgressPct =
-    currentBlock && currentBlock.durationSec > 0 && snapshot
-      ? Math.min(
-          100,
-          Math.max(0, (snapshot.blockElapsedSec / currentBlock.durationSec) * 100),
-        )
-      : 0;
 
   const powerSub =
     snapshot?.activeMode === "erg" && snapshot.targetWatts !== null
@@ -714,18 +706,19 @@ export function LiveHudView() {
             </div>
           </div>
 
-          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-sm bg-surface-elevated">
-            <div
-              className={`size-full origin-left rounded-sm transition-transform duration-150 ease-ui ${
-                activeReactive
-                  ? "bg-[#e5484d]"
-                  : snapshot.preSwitchActive || currentBlock?.isSprint
-                    ? "bg-accent"
-                    : "bg-ink-primary"
-              }`}
-              style={{ transform: `scaleX(${blockProgressPct / 100})` }}
-            />
-          </div>
+          <IntervalProgressBar
+            blockKey={`${snapshot.currentBlockIndex}-${snapshot.timelineSegmentId}`}
+            elapsedSec={snapshot.blockElapsedSec}
+            durationSec={currentBlock?.durationSec ?? 0}
+            running={workoutStatus === "running"}
+            colorClass={
+              activeReactive
+                ? "bg-[#e5484d]"
+                : snapshot.preSwitchActive || currentBlock?.isSprint
+                  ? "bg-accent"
+                  : "bg-ink-primary"
+            }
+          />
 
           <div
             className={`mt-4 grid grid-cols-2 gap-4 border-t border-ink-primary/8 pt-3.5 text-xs ${
@@ -1234,6 +1227,85 @@ function MiniStat({
       <div className={`mt-1 font-mono text-sm font-medium tabular-nums ${accent}`}>
         {value}
       </div>
+    </div>
+  );
+}
+
+function IntervalProgressBar({
+  blockKey,
+  elapsedSec,
+  durationSec,
+  running,
+  colorClass,
+}: {
+  blockKey: string;
+  elapsedSec: number;
+  durationSec: number;
+  running: boolean;
+  colorClass: string;
+}) {
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const anchorRef = useRef({
+    blockKey,
+    elapsedSec,
+    durationSec,
+    anchorMs: performance.now(),
+  });
+  const lastRatioRef = useRef(0);
+
+  useEffect(() => {
+    const exactRatio =
+      durationSec > 0 ? Math.min(1, Math.max(0, elapsedSec / durationSec)) : 0;
+    const prev = anchorRef.current;
+    const jumped =
+      blockKey !== prev.blockKey || elapsedSec < prev.elapsedSec - 0.25;
+
+    anchorRef.current = {
+      blockKey,
+      elapsedSec,
+      durationSec,
+      anchorMs: performance.now(),
+    };
+
+    if (!running || jumped) {
+      lastRatioRef.current = exactRatio;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${exactRatio})`;
+      }
+    }
+  }, [blockKey, elapsedSec, durationSec, running]);
+
+  useEffect(() => {
+    if (!running) return;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const anchor = anchorRef.current;
+      const liveElapsed =
+        anchor.elapsedSec + Math.max(0, (now - anchor.anchorMs) / 1000);
+      const ratio =
+        anchor.durationSec > 0
+          ? Math.min(1, Math.max(0, liveElapsed / anchor.durationSec))
+          : 0;
+      const next = Math.max(lastRatioRef.current, ratio);
+      lastRatioRef.current = next;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${next})`;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [running]);
+
+  return (
+    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-sm bg-surface-elevated">
+      <div
+        ref={barRef}
+        className={`size-full origin-left rounded-sm transition-colors duration-150 ease-ui will-change-transform ${colorClass}`}
+        style={{ transform: "scaleX(0)" }}
+      />
     </div>
   );
 }

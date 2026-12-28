@@ -104,6 +104,7 @@ function setupContentSecurityPolicy(): void {
         `script-src 'self' 'unsafe-inline' ${rendererDevUrl}`,
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
+        "media-src 'self' data: blob:",
         `connect-src 'self' ${rendererDevUrl} ws: wss:`,
       ].join("; ")
     : [
@@ -111,6 +112,7 @@ function setupContentSecurityPolicy(): void {
         "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
+        "media-src 'self' data: blob:",
         "connect-src 'self'",
       ].join("; ");
 

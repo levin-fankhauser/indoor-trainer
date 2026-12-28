@@ -1030,15 +1030,15 @@ export function App() {
                 {settings ? `${settings.preSwitchSec.toFixed(1)} s` : "—"}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-ink-primary/8 pt-3 text-xs text-ink-muted">
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-ink-primary/8 pt-3 text-[11px] font-medium tracking-wide text-ink-muted uppercase">
               {navZone === "sidebar" ? (
                 <>
                   <Keycap inputId={menuUpInput} />
                   <Keycap inputId={menuDownInput} />
-                  <span>wählen</span>
+                  <span>Wählen</span>
                   <span className="text-ink-primary/20">·</span>
                   <Keycap inputId={menuSelectInput} />
-                  <span>öffnen</span>
+                  <span>Öffnen</span>
                 </>
               ) : (
                 <>
@@ -1300,16 +1300,16 @@ export function App() {
               </span>
             </div>
           ) : (
-            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tracking-wide text-ink-muted uppercase">
               <Keycap inputId={menuUpInput} />
               <Keycap inputId={menuDownInput} />
-              <span>wählen</span>
+              <span>Wählen</span>
               <span className="text-ink-primary/20">·</span>
               <Keycap inputId={menuSelectInput} />
-              <span>ok</span>
+              <span>OK</span>
               <span className="text-ink-primary/20">·</span>
               <Keycap inputId={menuBackInput} />
-              <span>zurück</span>
+              <span>Zurück</span>
             </p>
           )}
 

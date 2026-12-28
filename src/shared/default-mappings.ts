@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   weightKg: 78,
   audioEnabled: true,
   speechEnabled: true,
+  audioVolume: 80,
   preSwitchSec: 2.5,
   activeGearProfileId: DEFAULT_GEAR_PROFILE.id,
   ble: {

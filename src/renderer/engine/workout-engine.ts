@@ -1,6 +1,7 @@
 import type {
   FinishSessionInput,
   GearProfile,
+  MatchWhistleKind,
   ReactiveCommandDef,
   SessionSampleInput,
   SessionSprintMetric,
@@ -32,9 +33,12 @@ export interface LiveTelemetrySample {
 
 export type WorkoutCueEvent =
   | { type: "countdown"; secondsLeft: 3 | 2 | 1 }
+  | { type: "end-countdown"; secondsLeft: 3 | 2 | 1 }
   | { type: "go" }
-  | { type: "mode-switch"; mode: "slope" | "erg" }
-  | { type: "reactive"; label: string }
+  | { type: "effort-end" }
+  | { type: "erg-step"; direction: "up" | "down" }
+  | { type: "whistle"; kind: MatchWhistleKind }
+  | { type: "reactive"; commandId: string; label: string }
   | { type: "lap" }
   | { type: "complete" };
 
@@ -152,6 +156,7 @@ export class WorkoutEngine {
   private preSwitchGradePct: number | null = null;
   private preSwitchTriggeredForBlock = -1;
   private countdownFiredKeys = new Set<string>();
+  private endCountdownFiredKeys = new Set<string>();
 
   private activeReactive: {
     cmd: ReactiveCommandDef;
@@ -212,6 +217,8 @@ export class WorkoutEngine {
     this.blockIndex = 0;
     this.blockStartElapsedMs = 0;
     this.blockElapsedOffsetMs = 0;
+    this.countdownFiredKeys.clear();
+    this.endCountdownFiredKeys.clear();
     this.enterBlock(0, false);
     this.sampleIfDue(0);
     this.emitSnapshot(true);
@@ -266,7 +273,7 @@ export class WorkoutEngine {
       this.blockStartElapsedMs = totalRunMs - overflowMs;
       this.blockElapsedOffsetMs = 0;
       this.blockIndex = nextIdx;
-      this.enterBlock(nextIdx, true);
+      this.enterBlock(nextIdx, true, finishedBlock);
       blockElapsedSec = this.getBlockElapsedSec(totalRunMs);
     }
 
@@ -275,11 +282,14 @@ export class WorkoutEngine {
 
     // Active reactive command expiration
     if (this.activeReactive && blockElapsedSec >= this.activeReactive.endBlockElapsedSec) {
-      this.endActiveReactive(activeBlock);
+      this.endActiveReactive(activeBlock, true);
     }
 
     // Reactive command scheduling inside reactiveAllowed blocks
     this.updateReactiveScheduling(activeBlock, blockElapsedSec, blockRemainingSec);
+
+    // Endspurt 3-2-1 countdown for longer hard efforts (>= 10 s)
+    this.updateEndspurtCountdowns(activeBlock, blockElapsedSec, blockRemainingSec);
 
     // Pre-Switch ERG -> Slope before next slope/sprint block
     this.updatePreSwitchAndCountdowns(activeBlock, blockRemainingSec);
@@ -297,7 +307,7 @@ export class WorkoutEngine {
     if (this.status !== "running" && this.status !== "paused") return;
     if (this.activeReactive) {
       const block = this.definition.blocks[this.blockIndex];
-      if (block) this.endActiveReactive(block);
+      if (block) this.endActiveReactive(block, false);
     } else if (this.activeSprint) {
       this.closeActiveSprint();
     }
@@ -318,7 +328,7 @@ export class WorkoutEngine {
 
     if (this.activeReactive) {
       const block = this.definition.blocks[this.blockIndex];
-      if (block) this.endActiveReactive(block);
+      if (block) this.endActiveReactive(block, false);
     } else if (this.activeSprint) {
       this.closeActiveSprint();
     }
@@ -552,17 +562,21 @@ export class WorkoutEngine {
     this.preSwitchGradePct = null;
     this.preSwitchTriggeredForBlock = -1;
     this.countdownFiredKeys.clear();
+    this.endCountdownFiredKeys.clear();
     this.enterBlock(this.blockIndex, true);
     this.emitSnapshot(true);
   }
 
-  private enterBlock(index: number, withCue: boolean): void {
+  private enterBlock(
+    index: number,
+    withCue: boolean,
+    prevBlock?: WorkoutBlock,
+  ): void {
     const block = this.definition.blocks[index];
     if (!block) return;
 
     const wasPreSwitched = this.preSwitchActive;
     const preSwitchedGrade = this.preSwitchActive ? this.preSwitchGradePct : null;
-    const prevMode = this.activeMode;
 
     this.preSwitchActive = false;
     this.preSwitchGradePct = null;
@@ -587,10 +601,12 @@ export class WorkoutEngine {
       if (!alreadyApplied) {
         this.onApplySlope(grade, Boolean(block.isSprint));
       }
-      if (withCue && block.isSprint) {
-        this.onCue({ type: "go" });
-      } else if (withCue && !wasPreSwitched && prevMode !== "slope") {
-        this.onCue({ type: "mode-switch", mode: "slope" });
+      if (withCue) {
+        if (block.whistle) {
+          this.onCue({ type: "whistle", kind: block.whistle });
+        } else {
+          this.onCue({ type: "go" });
+        }
       }
     } else {
       const watts = Math.max(
@@ -601,8 +617,23 @@ export class WorkoutEngine {
       this.targetWatts = watts;
       this.targetGradePct = null;
       this.onApplyErg(watts);
-      if (withCue && prevMode !== "erg") {
-        this.onCue({ type: "mode-switch", mode: "erg" });
+      if (withCue) {
+        if (block.whistle) {
+          this.onCue({ type: "whistle", kind: block.whistle });
+        } else if (prevBlock && (prevBlock.isSprint || prevBlock.mode === "slope")) {
+          this.onCue({ type: "effort-end" });
+        } else if (prevBlock && prevBlock.mode === "erg") {
+          const prevWatts = Math.max(
+            50,
+            resolveBlockTargetWatts(prevBlock, this.ftpWatts) + this.ergOffsetWatts,
+          );
+          if (Math.abs(watts - prevWatts) >= 15) {
+            this.onCue({
+              type: "erg-step",
+              direction: watts > prevWatts ? "up" : "down",
+            });
+          }
+        }
       }
     }
 
@@ -664,11 +695,14 @@ export class WorkoutEngine {
       this.targetGradePct = grade;
       this.targetWatts = null;
       this.onApplySlope(grade, Boolean(nextBlock.isSprint));
-      this.onCue({ type: "mode-switch", mode: "slope" });
     }
 
-    // 3-2-1 countdown before sprints or slope blocks
-    if (nextBlock.isSprint || nextBlock.mode === "slope") {
+    // 3-2-1 countdown before sprints, slope blocks, or match kickoffs
+    if (
+      nextBlock.isSprint ||
+      nextBlock.mode === "slope" ||
+      nextBlock.whistle === "kickoff"
+    ) {
       for (const sec of [3, 2, 1] as const) {
         const key = `${this.blockIndex}:${sec}`;
         if (
@@ -678,6 +712,56 @@ export class WorkoutEngine {
         ) {
           this.countdownFiredKeys.add(key);
           this.onCue({ type: "countdown", secondsLeft: sec });
+        }
+      }
+    }
+  }
+
+  private updateEndspurtCountdowns(
+    currentBlock: WorkoutBlock,
+    blockElapsedSec: number,
+    blockRemainingSec: number,
+  ): void {
+    if (this.activeReactive && this.activeReactive.cmd.durationSec >= 10) {
+      const rem = Math.max(0, this.activeReactive.endBlockElapsedSec - blockElapsedSec);
+      const id = Math.round(this.activeReactive.endBlockElapsedSec);
+      for (const sec of [3, 2, 1] as const) {
+        const key = `reactive:${id}:${sec}`;
+        if (
+          rem <= sec &&
+          rem > sec - 0.85 &&
+          !this.endCountdownFiredKeys.has(key)
+        ) {
+          this.endCountdownFiredKeys.add(key);
+          this.onCue({ type: "end-countdown", secondsLeft: sec });
+        }
+      }
+      return;
+    }
+
+    const nextBlock = this.definition.blocks[this.blockIndex + 1];
+    const nextHasStartCountdown = Boolean(
+      nextBlock &&
+        (nextBlock.isSprint ||
+          nextBlock.mode === "slope" ||
+          nextBlock.whistle === "kickoff"),
+    );
+
+    if (
+      !this.activeReactive &&
+      currentBlock.isSprint &&
+      currentBlock.durationSec >= 10 &&
+      !nextHasStartCountdown
+    ) {
+      for (const sec of [3, 2, 1] as const) {
+        const key = `block:${this.blockIndex}:${sec}`;
+        if (
+          blockRemainingSec <= sec &&
+          blockRemainingSec > sec - 0.85 &&
+          !this.endCountdownFiredKeys.has(key)
+        ) {
+          this.endCountdownFiredKeys.add(key);
+          this.onCue({ type: "end-countdown", secondsLeft: sec });
         }
       }
     }
@@ -739,12 +823,12 @@ export class WorkoutEngine {
       };
 
       this.onApplySlope(this.activeReactive.gradePercent, true);
-      this.onCue({ type: "reactive", label: cmd.label });
+      this.onCue({ type: "reactive", commandId: cmd.id, label: cmd.label });
       this.emitSnapshot(true);
     }
   }
 
-  private endActiveReactive(block: WorkoutBlock): void {
+  private endActiveReactive(block: WorkoutBlock, emitEndCue: boolean): void {
     this.activeReactive = null;
     if (this.activeSprint) {
       this.closeActiveSprint();
@@ -758,7 +842,9 @@ export class WorkoutEngine {
     this.targetWatts = watts;
     this.targetGradePct = null;
     this.onApplyErg(watts);
-    this.onCue({ type: "mode-switch", mode: "erg" });
+    if (emitEndCue) {
+      this.onCue({ type: "effort-end" });
+    }
 
     const blockElapsedSec = this.getBlockElapsedSec(this.getTotalRunMs());
     this.scheduleNextReactive(this.blockIndex, blockElapsedSec);

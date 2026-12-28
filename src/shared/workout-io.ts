@@ -526,6 +526,13 @@ function normalizeBlock(raw: unknown, index: number): WorkoutBlock {
   if (obj.isSprint === true) block.isSprint = true;
   if (obj.useSprintGear === true) block.useSprintGear = true;
   if (obj.reactiveAllowed === true) block.reactiveAllowed = true;
+  if (
+    obj.whistle === "kickoff" ||
+    obj.whistle === "halftime" ||
+    obj.whistle === "fulltime"
+  ) {
+    block.whistle = obj.whistle;
+  }
   if (obj.isFtpTestBlock === true) block.isFtpTestBlock = true;
   if (typeof obj.rampStepWatts === "number" && Number.isFinite(obj.rampStepWatts)) {
     block.rampStepWatts = obj.rampStepWatts;

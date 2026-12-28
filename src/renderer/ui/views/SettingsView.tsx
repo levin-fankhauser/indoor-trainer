@@ -12,6 +12,7 @@ import {
   Save,
   Trash2,
   User,
+  Volume2,
   X,
 } from "lucide-react";
 import {
@@ -31,11 +32,28 @@ import type {
   RideInputId,
 } from "@shared/types";
 import { deviceManager } from "../../ble/device-manager";
+import { audioCues, type AudioPreviewId } from "../../engine/audio-cues";
 import { useAppStore } from "../../store/app-store";
 import { useBleStore } from "../../store/ble-store";
 import { Keycap, StatusDot, type StatusTone } from "../components/Keycap";
 
 type SettingsTab = "devices" | "athlete" | "controls" | "diagnostics";
+
+const AUDIO_PREVIEWS: ReadonlyArray<{ id: AudioPreviewId; label: string }> = [
+  { id: "countdown-go", label: "3-2-1-Go" },
+  { id: "end-countdown", label: "Endspurt" },
+  { id: "effort-end", label: "Aus! (Ende)" },
+  { id: "konter", label: "Konter" },
+  { id: "zweikampf", label: "Zweikampf" },
+  { id: "whistle-kickoff", label: "Anpfiff" },
+  { id: "whistle-halftime", label: "Halbzeit" },
+  { id: "whistle-fulltime", label: "Spielende" },
+  { id: "erg-up", label: "ERG +" },
+  { id: "erg-down", label: "ERG −" },
+  { id: "shift", label: "Schalt-Klick" },
+  { id: "disconnect", label: "BLE-Warnung" },
+  { id: "complete", label: "Geschafft" },
+];
 
 const SETTINGS_TABS: Array<{
   id: SettingsTab;
@@ -127,6 +145,7 @@ export function SettingsView() {
   const [speechEnabled, setSpeechEnabled] = useState(
     settings?.speechEnabled ?? true,
   );
+  const [audioVolume, setAudioVolume] = useState(settings?.audioVolume ?? 80);
   const [athleteError, setAthleteError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -157,6 +176,7 @@ export function SettingsView() {
     setPreSwitchSec(String(settings.preSwitchSec));
     setAudioEnabled(settings.audioEnabled);
     setSpeechEnabled(settings.speechEnabled);
+    setAudioVolume(settings.audioVolume);
   }, [settings]);
 
   useEffect(() => {
@@ -202,7 +222,8 @@ export function SettingsView() {
         weightKg !== String(settings.weightKg) ||
         preSwitchSec !== String(settings.preSwitchSec) ||
         audioEnabled !== settings.audioEnabled ||
-        speechEnabled !== settings.speechEnabled),
+        speechEnabled !== settings.speechEnabled ||
+        audioVolume !== settings.audioVolume),
   );
 
   const gearsDirty = useMemo(() => {
@@ -273,6 +294,7 @@ export function SettingsView() {
       preSwitchSec: parsedPreSwitch,
       audioEnabled,
       speechEnabled,
+      audioVolume,
     });
     showToast("Einstellungen gespeichert", "positive");
   };
@@ -655,26 +677,75 @@ export function SettingsView() {
             </label>
           </div>
 
-          <div className="mt-6 space-y-3 border-t border-ink-primary/8 pt-5">
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-primary">
-              <input
-                type="checkbox"
-                checked={audioEnabled}
-                onChange={(e) => setAudioEnabled(e.target.checked)}
-                className="size-4 rounded-sm border-ink-primary/35 bg-surface-canvas accent-accent"
-              />
-              <span>Audio-Cues aktiv (3-2-1-Go, Moduswechsel)</span>
-            </label>
+          <div className="mt-6 space-y-4 border-t border-ink-primary/8 pt-5">
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-primary">
+                <input
+                  type="checkbox"
+                  checked={audioEnabled}
+                  onChange={(e) => setAudioEnabled(e.target.checked)}
+                  className="size-4 rounded-sm border-ink-primary/35 bg-surface-canvas accent-accent"
+                />
+                <span>
+                  Audio-Signale aktiv (Countdowns, Aus-Signal, Match-Töne,
+                  Stufen, Schalten)
+                </span>
+              </label>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-primary">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-primary">
+                <input
+                  type="checkbox"
+                  checked={speechEnabled}
+                  onChange={(e) => setSpeechEnabled(e.target.checked)}
+                  className="size-4 rounded-sm border-ink-primary/35 bg-surface-canvas accent-accent"
+                />
+                <span>
+                  Sprachausgabe für reaktive Kommandos (Konter, Zweikampf)
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <label
+                htmlFor="audio-volume-slider"
+                className="text-xs font-medium text-ink-secondary"
+              >
+                Lautstärke
+              </label>
               <input
-                type="checkbox"
-                checked={speechEnabled}
-                onChange={(e) => setSpeechEnabled(e.target.checked)}
-                className="size-4 rounded-sm border-ink-primary/35 bg-surface-canvas accent-accent"
+                id="audio-volume-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={audioVolume}
+                onChange={(e) => setAudioVolume(Number(e.target.value))}
+                className="h-1.5 min-w-44 flex-1 cursor-pointer accent-accent sm:max-w-xs"
               />
-              <span>Sprachausgabe für reaktive Kommandos</span>
-            </label>
+              <span className="w-11 text-right font-mono text-xs font-medium tabular-nums text-ink-primary">
+                {audioVolume} %
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas/70 p-3.5">
+              <div className="mb-2.5 flex items-center gap-2 text-xs font-medium text-ink-secondary">
+                <Volume2 strokeWidth={1.5} className="size-3.5" />
+                <span>Signale testen</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {AUDIO_PREVIEWS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    data-nav-item="true"
+                    onClick={() => audioCues.previewSignal(id, audioVolume)}
+                    className="inline-flex h-7 items-center rounded-md border border-ink-primary/12 bg-surface-elevated px-2.5 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/25 hover:bg-surface-card"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="mt-6 flex justify-end">

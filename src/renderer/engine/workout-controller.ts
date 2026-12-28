@@ -357,6 +357,11 @@ class WorkoutController {
     const status = useWorkoutStore.getState().status;
     if (status === "running") {
       useWorkoutStore.getState().setTrainerDisconnectedDuringWorkout(true);
+      const settings = useAppStore.getState().settings;
+      audioCues.playDisconnectWarningCue(
+        settings?.audioEnabled ?? true,
+        settings?.audioVolume ?? 80,
+      );
       this.pause();
       useBleStore
         .getState()
@@ -371,25 +376,45 @@ class WorkoutController {
     const settings = useAppStore.getState().settings;
     const audioEnabled = settings?.audioEnabled ?? true;
     const speechEnabled = settings?.speechEnabled ?? true;
+    const audioVolume = settings?.audioVolume ?? 80;
 
     switch (event.type) {
       case "countdown":
-        audioCues.playCountdownTick(event.secondsLeft, audioEnabled);
+        audioCues.playCountdownTick(event.secondsLeft, audioEnabled, audioVolume);
+        break;
+      case "end-countdown":
+        audioCues.playEndCountdownTick(
+          event.secondsLeft,
+          audioEnabled,
+          audioVolume,
+        );
         break;
       case "go":
-        audioCues.playGoCue(audioEnabled);
+        audioCues.playGoCue(audioEnabled, audioVolume);
         break;
-      case "mode-switch":
-        audioCues.playModeSwitchCue(event.mode, audioEnabled);
+      case "effort-end":
+        audioCues.playEffortEndCue(audioEnabled, audioVolume);
+        break;
+      case "erg-step":
+        audioCues.playErgStepCue(event.direction, audioEnabled, audioVolume);
+        break;
+      case "whistle":
+        audioCues.playWhistleCue(event.kind, audioEnabled, audioVolume);
         break;
       case "reactive":
-        audioCues.playReactiveCommandCue(event.label, audioEnabled, speechEnabled);
+        audioCues.playReactiveCommandCue(
+          event.commandId,
+          event.label,
+          audioEnabled,
+          speechEnabled,
+          audioVolume,
+        );
         break;
       case "lap":
-        audioCues.playLapCue(audioEnabled);
+        audioCues.playLapCue(audioEnabled, audioVolume);
         break;
       case "complete":
-        audioCues.playWorkoutCompleteCue(audioEnabled);
+        audioCues.playWorkoutCompleteCue(audioEnabled, audioVolume);
         break;
     }
   }
