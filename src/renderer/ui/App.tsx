@@ -70,6 +70,7 @@ export function App() {
   const settings = useAppStore((s) => s.settings);
   const gearProfiles = useAppStore((s) => s.gearProfiles);
   const mappings = useAppStore((s) => s.mappings);
+  const isFullScreen = useAppStore((s) => s.isFullScreen);
 
   const trainer = useBleStore((s) => s.trainer);
   const ride = useBleStore((s) => s.ride);
@@ -298,7 +299,34 @@ export function App() {
     void hydrate();
     deviceManager.init();
     workoutController.init();
+
+    const api = window.windowApi;
+    if (api) {
+      void api
+        .getState()
+        .then((state) => useAppStore.getState().setWindowNativeState(state))
+        .catch(() => {});
+    }
+    const unsubState = api?.onStateChange((state) => {
+      useAppStore.getState().setWindowNativeState(state);
+    });
+    const unsubClose = api?.onCloseAction((action) => {
+      void (async () => {
+        try {
+          if (action === "save") {
+            await workoutController.finishAndSaveAsync();
+          } else {
+            await workoutController.discard();
+          }
+        } finally {
+          api.confirmClose();
+        }
+      })();
+    });
+
     return () => {
+      unsubState?.();
+      unsubClose?.();
       workoutController.dispose();
       deviceManager.dispose();
     };
@@ -902,10 +930,12 @@ export function App() {
     typeof window !== "undefined" ? (window.appInfo?.platform ?? "") : "";
   const isMac = platform === "darwin";
   const isWin = platform === "win32";
+  const showMacTrafficLightSpacer = isMac && !isFullScreen;
+  const showWinOverlayInset = isWin && !isFullScreen;
   const cockpitBannerInset = hideCockpitChrome
-    ? isMac
+    ? showMacTrafficLightSpacer
       ? "pl-22"
-      : isWin
+      : showWinOverlayInset
         ? "pr-40"
         : ""
     : "";
@@ -914,7 +944,7 @@ export function App() {
     <div className="flex h-screen w-screen overflow-hidden bg-surface-canvas text-ink-primary">
       {!hideCockpitChrome ? (
         <aside className="flex w-52 shrink-0 flex-col border-r border-ink-primary/8 bg-surface-sunken lg:w-60">
-          {isMac ? (
+          {showMacTrafficLightSpacer ? (
             <div className="app-drag h-14 shrink-0" aria-hidden="true" />
           ) : (
             <div className="app-drag flex h-14 shrink-0 items-center gap-2.5 border-b border-ink-primary/8 px-4">
@@ -942,7 +972,7 @@ export function App() {
           )}
 
           <nav
-            className={`flex-1 px-3 pb-3 ${isMac ? "" : "pt-2"}`}
+            className={`flex-1 px-3 pb-3 ${showMacTrafficLightSpacer ? "" : "pt-2"}`}
             aria-label="Hauptnavigation"
           >
             <div className="px-3 pt-1 pb-2 text-xs text-ink-muted">
@@ -1025,7 +1055,7 @@ export function App() {
         {!hideCockpitChrome ? (
           <header
             className={`app-drag flex h-14 shrink-0 items-center justify-between gap-4 border-b border-ink-primary/8 bg-surface-canvas px-6 ${
-              isWin ? "pr-40" : ""
+              showWinOverlayInset ? "pr-40" : ""
             }`}
           >
             <div className="flex min-w-0 items-center gap-3">

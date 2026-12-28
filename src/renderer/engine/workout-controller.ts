@@ -29,6 +29,8 @@ class WorkoutController {
   private activeFtpTestType: "20min" | "ramp" | null = null;
   private oldFtpWatts = 250;
   private pendingPersistQueue: Promise<void> = Promise.resolve();
+  private completionPromise: Promise<void> | null = null;
+  private lastNativeActive = false;
   private hooksInstalled = false;
 
   init(): void {
@@ -140,24 +142,32 @@ class WorkoutController {
         useWorkoutStore.getState().setSnapshot(snapshot);
       },
       onComplete: (result) => {
-        void this.finalizeCompletedSession(sessionId, result);
+        const promise = this.finalizeCompletedSession(sessionId, result);
+        this.completionPromise = promise;
+        void promise.finally(() => {
+          if (this.completionPromise === promise) {
+            this.completionPromise = null;
+          }
+        });
       },
     });
 
     this.engine = engine;
     engine.start();
 
+    const initialSnapshot = engine.getSnapshot();
     useWorkoutStore.getState().setSessionActive({
       sessionId,
       workoutId: payload.workoutId,
       title: payload.title,
       definition: payload.definition,
-      snapshot: engine.getSnapshot(),
+      snapshot: initialSnapshot,
     });
     useBleStore.getState().setPauseOverlayOpen(false);
     useBleStore.getState().setHudCompact(true);
     useAppStore.getState().setActiveView("hud");
     useAppStore.getState().setNavZone("content");
+    this.syncNativeState();
 
     this.startTimer();
     return true;
@@ -227,6 +237,14 @@ class WorkoutController {
     this.engine.finish();
   }
 
+  async finishAndSaveAsync(): Promise<void> {
+    if (!this.engine) return;
+    this.finishAndSave();
+    if (this.completionPromise) {
+      await this.completionPromise;
+    }
+  }
+
   async discard(): Promise<void> {
     this.stopTimer();
     const sessionId = this.activeSessionId;
@@ -242,6 +260,7 @@ class WorkoutController {
     useBleStore.getState().setPauseOverlayOpen(false);
     useBleStore.getState().setHudCompact(false);
     useWorkoutStore.getState().resetActiveWorkout();
+    this.syncNativeState();
 
     if (sessionId) {
       await this.pendingPersistQueue.catch(() => {});
@@ -422,6 +441,7 @@ class WorkoutController {
 
     useBleStore.getState().setHudCompact(false);
     useWorkoutStore.getState().resetActiveWorkout();
+    this.syncNativeState();
     useWorkoutStore.getState().setCompletedSummary({
       sessionId,
       workoutId,
@@ -433,6 +453,18 @@ class WorkoutController {
       ftpEstimate: result.summary?.ftpEstimate ?? null,
       ftpApplied: false,
     });
+  }
+
+  private syncNativeState(): void {
+    const api = typeof window !== "undefined" ? window.windowApi : undefined;
+    if (!api) return;
+
+    const active = this.engine !== null;
+    if (active !== this.lastNativeActive) {
+      this.lastNativeActive = active;
+      api.setWorkoutActive(active);
+      api.setPreventSleep(active);
+    }
   }
 
   private getActiveGearProfile(): GearProfile {

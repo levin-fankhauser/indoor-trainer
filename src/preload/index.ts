@@ -5,6 +5,9 @@ import type {
   BleDeviceInfo,
   DbApi,
   ExportApi,
+  WindowApi,
+  WindowCloseAction,
+  WindowNativeState,
 } from "@shared/types";
 
 // Keep channel literals inline so preload runs cleanly with sandbox: true.
@@ -82,7 +85,46 @@ const appInfo: AppInfoApi = {
   platform: process.platform,
 };
 
+const windowApi: WindowApi = {
+  getState: () => ipcRenderer.invoke("window:get-state"),
+  onStateChange: (callback) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      state: WindowNativeState,
+    ) => {
+      callback(state);
+    };
+    ipcRenderer.on("window:state-changed", listener);
+    return () => {
+      ipcRenderer.removeListener("window:state-changed", listener);
+    };
+  },
+  setAlwaysOnTop: (flag) => ipcRenderer.invoke("window:set-always-on-top", flag),
+  setPreventSleep: (active) => {
+    ipcRenderer.send("window:set-prevent-sleep", active);
+  },
+  setWorkoutActive: (active) => {
+    ipcRenderer.send("window:set-workout-active", active);
+  },
+  onCloseAction: (callback) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      action: WindowCloseAction,
+    ) => {
+      callback(action);
+    };
+    ipcRenderer.on("window:close-action", listener);
+    return () => {
+      ipcRenderer.removeListener("window:close-action", listener);
+    };
+  },
+  confirmClose: () => {
+    ipcRenderer.send("window:confirm-close");
+  },
+};
+
 contextBridge.exposeInMainWorld("bleBridge", bleBridge);
 contextBridge.exposeInMainWorld("dbApi", dbApi);
 contextBridge.exposeInMainWorld("exportApi", exportApi);
 contextBridge.exposeInMainWorld("appInfo", appInfo);
+contextBridge.exposeInMainWorld("windowApi", windowApi);

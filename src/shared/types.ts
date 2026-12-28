@@ -358,3 +358,20 @@ export interface ExportApi {
 export interface AppInfoApi {
   platform: string;
 }
+
+export type WindowCloseAction = "save" | "discard";
+
+export interface WindowNativeState {
+  isFullScreen: boolean;
+  isAlwaysOnTop: boolean;
+}
+
+export interface WindowApi {
+  getState: () => Promise<WindowNativeState>;
+  onStateChange: (cb: (state: WindowNativeState) => void) => () => void;
+  setAlwaysOnTop: (flag: boolean) => Promise<boolean>;
+  setPreventSleep: (active: boolean) => void;
+  setWorkoutActive: (active: boolean) => void;
+  onCloseAction: (cb: (action: WindowCloseAction) => void) => () => void;
+  confirmClose: () => void;
+}

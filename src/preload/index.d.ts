@@ -1,4 +1,10 @@
-import type { AppInfoApi, BleBridgeApi, DbApi, ExportApi } from "@shared/types";
+import type {
+  AppInfoApi,
+  BleBridgeApi,
+  DbApi,
+  ExportApi,
+  WindowApi,
+} from "@shared/types";
 
 declare global {
   interface Window {
@@ -6,6 +12,7 @@ declare global {
     dbApi: DbApi;
     exportApi: ExportApi;
     appInfo?: AppInfoApi;
+    windowApi?: WindowApi;
   }
 }
 

@@ -11,6 +11,7 @@ import type {
   RideInputId,
   SessionRecord,
   UpsertWorkoutInput,
+  WindowNativeState,
   WorkoutCategory,
   WorkoutRecord,
 } from "@shared/types";
@@ -39,6 +40,8 @@ interface AppState {
   workoutFilter: WorkoutFilterCategory;
   selectedWorkoutId: string;
   presetParamsById: Record<string, PresetParams>;
+  isFullScreen: boolean;
+  isAlwaysOnTop: boolean;
   loading: boolean;
   error: string | null;
   dbInfo: DbInfo | null;
@@ -59,6 +62,7 @@ interface AppState {
     key: string,
     value: string | number,
   ) => void;
+  setWindowNativeState: (state: WindowNativeState) => void;
   hydrate: () => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
   replaceActionMappings: (
@@ -87,6 +91,8 @@ export const useAppStore = create<AppState>((set) => ({
   workoutFilter: "all",
   selectedWorkoutId: BUILTIN_PRESET_TEMPLATES[0].id,
   presetParamsById: buildInitialPresetParams(),
+  isFullScreen: false,
+  isAlwaysOnTop: false,
   loading: true,
   error: null,
   dbInfo: null,
@@ -112,6 +118,11 @@ export const useAppStore = create<AppState>((set) => ({
         },
       },
     })),
+  setWindowNativeState: (state) =>
+    set({
+      isFullScreen: state.isFullScreen,
+      isAlwaysOnTop: state.isAlwaysOnTop,
+    }),
 
   hydrate: async () => {
     set({ loading: true, error: null });

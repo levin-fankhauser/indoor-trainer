@@ -8,6 +8,8 @@ import {
   Minimize2,
   Minus,
   Pause,
+  Pin,
+  PinOff,
   Play,
   Plus,
   SkipBack,
@@ -35,6 +37,8 @@ import { WorkoutProfileChart } from "../components/WorkoutProfileChart";
 export function LiveHudView() {
   const settings = useAppStore((s) => s.settings);
   const mappings = useAppStore((s) => s.mappings);
+  const isFullScreen = useAppStore((s) => s.isFullScreen);
+  const isAlwaysOnTop = useAppStore((s) => s.isAlwaysOnTop);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const setActiveView = useAppStore((s) => s.setActiveView);
 
@@ -260,7 +264,13 @@ export function LiveHudView() {
       <div
         className={`flex flex-wrap items-center justify-between gap-2.5 ${
           hudCompact
-            ? `app-drag ${isMac ? "pl-20" : isWin ? "pr-38" : ""}`
+            ? `app-drag ${
+                isMac && !isFullScreen
+                  ? "pl-20"
+                  : isWin && !isFullScreen
+                    ? "pr-38"
+                    : ""
+              }`
             : ""
         }`}
       >
@@ -329,6 +339,31 @@ export function LiveHudView() {
         </div>
 
         <div className="flex items-center gap-2">
+          {!isFullScreen && typeof window !== "undefined" && window.windowApi ? (
+            <button
+              type="button"
+              aria-pressed={isAlwaysOnTop}
+              aria-label="Immer im Vordergrund"
+              onClick={() => void window.windowApi?.setAlwaysOnTop(!isAlwaysOnTop)}
+              className={`inline-flex size-8 items-center justify-center rounded-lg border transition-[background-color,border-color,color] duration-150 ease-ui ${
+                isAlwaysOnTop
+                  ? "border-accent/60 bg-accent/15 text-accent"
+                  : "border-ink-primary/10 bg-surface-card text-ink-secondary hover:border-ink-primary/20 hover:bg-surface-elevated hover:text-ink-primary"
+              }`}
+              title={
+                isAlwaysOnTop
+                  ? "Nicht mehr im Vordergrund fixieren"
+                  : "Immer im Vordergrund"
+              }
+            >
+              {isAlwaysOnTop ? (
+                <PinOff strokeWidth={1.5} className="size-4" />
+              ) : (
+                <Pin strokeWidth={1.5} className="size-4" />
+              )}
+            </button>
+          ) : null}
+
           <button
             type="button"
             aria-pressed={audioEnabled}
