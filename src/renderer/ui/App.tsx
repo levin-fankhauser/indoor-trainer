@@ -949,9 +949,9 @@ export function App() {
                     }}
                     className={`relative flex h-9 w-full items-center gap-2.5 rounded-lg border px-3 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                       isSidebarFocused
-                        ? "border-accent/60 bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        ? "border-accent/60 bg-surface-elevated text-ink-primary"
                         : isActive
-                          ? "border-ink-primary/8 bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                          ? "border-ink-primary/8 bg-surface-elevated text-ink-primary"
                           : "border-transparent text-ink-secondary hover:bg-surface-card hover:text-ink-primary"
                     }`}
                   >
@@ -1284,7 +1284,7 @@ export function App() {
                         : focused
                           ? item.danger
                             ? "border-[#e5484d]/60 bg-[#e5484d]/[0.14] text-[#f3a3a6]"
-                            : "border-accent/60 bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            : "border-accent/60 bg-surface-elevated text-ink-primary"
                           : item.danger
                             ? "border-ink-primary/10 bg-surface-canvas text-[#f3a3a6] hover:border-[#e5484d]/45"
                             : "border-ink-primary/10 bg-surface-canvas text-ink-secondary hover:border-ink-primary/18 hover:text-ink-primary"

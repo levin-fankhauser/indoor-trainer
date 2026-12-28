@@ -607,7 +607,7 @@ export function WorkoutsView() {
                 }}
                 className={`w-full rounded-xl border p-4 text-left transition-[background-color,border-color] duration-150 ease-ui ${
                   isSelected
-                    ? "border-accent/60 bg-surface-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                    ? "border-accent/60 bg-surface-elevated"
                     : "border-ink-primary/8 bg-surface-card hover:border-ink-primary/[0.14] hover:bg-[#1e1e21]"
                 }`}
               >
@@ -658,7 +658,7 @@ export function WorkoutsView() {
                 }}
                 className={`w-full rounded-xl border p-4 text-left transition-[background-color,border-color] duration-150 ease-ui ${
                   isSelected
-                    ? "border-accent/60 bg-surface-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                    ? "border-accent/60 bg-surface-elevated"
                     : "border-ink-primary/8 bg-surface-card hover:border-ink-primary/[0.14] hover:bg-[#1e1e21]"
                 }`}
               >
