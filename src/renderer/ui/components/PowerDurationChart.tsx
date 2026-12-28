@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { PDC_WINDOWS_SEC, type PdcBestEntry } from "../../engine/metrics";
 
 export type PdcUnit = "watts" | "wkg";
@@ -41,6 +41,64 @@ const MILESTONES: Array<{ sec: number; label: string; sub: string }> = [
   { sec: 420, label: "7 min", sub: "Halbzeit" },
 ];
 
+function toSmoothPath(pts: Array<{ x: number; y: number }>): string {
+  const n = pts.length;
+  if (n === 0) return "";
+  if (n === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  if (n === 2) {
+    return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+  }
+
+  const dx: number[] = [];
+  const d: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const h = pts[i + 1].x - pts[i].x;
+    dx.push(h);
+    d.push(h === 0 ? 0 : (pts[i + 1].y - pts[i].y) / h);
+  }
+
+  const m: number[] = new Array(n).fill(0);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] === 0 || d[i] === 0 || d[i - 1] * d[i] < 0) {
+      m[i] = 0;
+    } else {
+      const w1 = 2 * dx[i] + dx[i - 1];
+      const w2 = dx[i] + 2 * dx[i - 1];
+      m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+    }
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const alpha = m[i] / d[i];
+      const beta = m[i + 1] / d[i];
+      const sq = alpha * alpha + beta * beta;
+      if (sq > 9) {
+        const tau = 3 / Math.sqrt(sq);
+        m[i] = tau * alpha * d[i];
+        m[i + 1] = tau * beta * d[i];
+      }
+    }
+  }
+
+  let path = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i];
+    const cp1x = pts[i].x + h / 3;
+    const cp1y = pts[i].y + (m[i] * h) / 3;
+    const cp2x = pts[i + 1].x - h / 3;
+    const cp2y = pts[i + 1].y - (m[i + 1] * h) / 3;
+    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
+  }
+  return path;
+}
+
 export function PowerDurationChart({
   primaryPdc,
   primaryMeta,
@@ -53,6 +111,7 @@ export function PowerDurationChart({
   referenceLabel = "All-Time Best",
   showMilestones = true,
 }: PowerDurationChartProps) {
+  const gradId = useId();
   const [hoveredSec, setHoveredSec] = useState<number | null>(null);
   const safeWeight = Math.max(30, weightKg || 75);
   const safeFtp = Math.max(50, ftpWatts || 250);
@@ -124,20 +183,16 @@ export function PowerDurationChart({
 
   const yForVal = (val: number) => padT + chartH * (1 - Math.min(maxVal, val) / maxVal);
 
-  const toPath = (pts: Array<{ sec: number; displayVal: number }>) =>
-    pts
-      .map(
-        (p, idx) =>
-          `${idx === 0 ? "M" : "L"} ${xForSec(p.sec).toFixed(1)} ${yForVal(p.displayVal).toFixed(1)}`,
-      )
-      .join(" ");
-
-  const primaryPath = toPath(primaryPoints);
+  const primaryPath = toSmoothPath(
+    primaryPoints.map((p) => ({ x: xForSec(p.sec), y: yForVal(p.displayVal) })),
+  );
   const primaryArea =
     primaryPoints.length >= 2
       ? `${primaryPath} L ${xForSec(primaryPoints[primaryPoints.length - 1].sec).toFixed(1)} ${(padT + chartH).toFixed(1)} L ${xForSec(primaryPoints[0].sec).toFixed(1)} ${(padT + chartH).toFixed(1)} Z`
       : "";
-  const refPath = toPath(refPoints);
+  const refPath = toSmoothPath(
+    refPoints.map((p) => ({ x: xForSec(p.sec), y: yForVal(p.displayVal) })),
+  );
 
   const focusX1 = xForSec(5);
   const focusX2 = xForSec(420);
@@ -167,6 +222,13 @@ export function PowerDurationChart({
             className="h-auto w-full select-none overflow-visible"
             onMouseLeave={() => setHoveredSec(null)}
           >
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#eab308" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="#eab308" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+
             {/* Radball Focus Band: 5 s – 7 min */}
             <rect
               x={focusX1}
@@ -195,7 +257,7 @@ export function PowerDurationChart({
               x={(focusX1 + focusX2) / 2}
               y={padT - 10}
               textAnchor="middle"
-              className="fill-[#eab308]/90 font-mono text-[11px]"
+              className="fill-[#eab308]/90 font-mono text-[12px]"
             >
               Radball-Fokus (5 s – 7 min)
             </text>
@@ -217,7 +279,7 @@ export function PowerDurationChart({
                     x={padL - 8}
                     y={y + 3.5}
                     textAnchor="end"
-                    className="fill-[#85858b] font-mono text-[11px] tabular-nums"
+                    className="fill-[#85858b] font-mono text-[12px] tabular-nums"
                   >
                     {unit === "wkg" ? tick.toFixed(0) : tick}
                   </text>
@@ -230,7 +292,7 @@ export function PowerDurationChart({
               x={padL - 8}
               y={padT - 10}
               textAnchor="end"
-              className="fill-[#85858b] font-mono text-[11px]"
+              className="fill-[#85858b] font-mono text-[12px]"
             >
               {unit === "wkg" ? "W/kg" : "W"}
             </text>
@@ -252,7 +314,7 @@ export function PowerDurationChart({
                     x={x}
                     y={padT + chartH + 18}
                     textAnchor="middle"
-                    className={`font-mono text-[11px] tabular-nums ${
+                    className={`font-mono text-[12px] tabular-nums ${
                       inFocus ? "fill-[#a1a1a6]" : "fill-[#85858b]"
                     }`}
                   >
@@ -276,7 +338,7 @@ export function PowerDurationChart({
 
             {/* Primary area & line */}
             {primaryArea ? (
-              <path d={primaryArea} fill="rgba(234, 179, 8, 0.06)" />
+              <path d={primaryArea} fill={`url(#${gradId})`} />
             ) : null}
             {primaryPoints.length >= 2 ? (
               <path

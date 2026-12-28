@@ -6,6 +6,18 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --color-surface-sunken: #0f0f10;
+  --color-surface-canvas: #141415;
+  --color-surface-card: #19191b;
+  --color-surface-elevated: #232325;
+  --color-ink-primary: #ededed;
+  --color-ink-secondary: #a1a1a6;
+  --color-ink-muted: #85858b;
+  --color-accent: #eab308;
+  --color-danger: #c62a2f;
+  --color-danger-text: #f07579;
+  --color-positive: #4cc38a;
 }
 
 @layer base {
@@ -13,10 +25,35 @@
   body,
   #root {
     height: 100%;
-    background-color: #141415;
-    color: #ededed;
+    background-color: var(--color-surface-canvas);
+    color: var(--color-ink-primary);
     color-scheme: dark;
     font-family: var(--font-sans);
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background-color: rgba(234, 179, 8, 0.28);
+    color: var(--color-ink-primary);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface-sunken);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2c2c30;
+    border: 2px solid var(--color-surface-sunken);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3d3d42;
   }
 
   .tabular-nums {
@@ -32,6 +69,7 @@
   [data-nav-focus="true"],
   button:focus-visible,
   [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
   tr[tabindex]:focus-visible,
   input:focus-visible,
   select:focus-visible {
@@ -40,9 +78,26 @@
     box-shadow: none;
   }
 
-  [data-nav-zone="workout-list"] [data-nav-item="true"][data-nav-focus="true"],
-  [data-nav-zone="workout-list"] [data-nav-item="true"]:focus-visible {
-    outline: none;
+  [data-nav-zone="workout-list"] [data-nav-item="true"][data-nav-focus="true"] {
+    outline: 2px solid rgba(234, 179, 8, 0.85);
+    outline-offset: 2px;
     box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:active,
+    [role="button"]:active {
+      transform: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+    }
+
+    .transition-transform {
+      transition-duration: 0.01ms !important;
+    }
   }
 }

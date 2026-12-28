@@ -23,25 +23,28 @@
     "@fontsource/ibm-plex-sans": "^6.0.1",
     "@garmin/fitsdk": "^21.223.0",
     "better-sqlite3": "^13.2.0",
-    "drizzle-orm": "^1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
     "lucide-react": "^1.96.0",
-    "zustand": "^5.0.5"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@electron/rebuild": "^4.0.0",
-    "@tailwindcss/vite": "^4.1.8",
+    "@electron/rebuild": "^4.2.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/better-sqlite3": "^9.6.0",
-    "@types/react": "^19.1.6",
-    "@types/react-dom": "^19.1.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "drizzle-kit": "^1.0.0-rc.6",
+    "drizzle-kit": "1.0.0-rc.6",
     "electron": "^45.8.2",
     "electron-vite": "^6.0.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "tailwindcss": "^4.1.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.2.3"
   }
 }

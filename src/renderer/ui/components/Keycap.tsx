@@ -1,4 +1,10 @@
 import type { ReactNode } from "react";
+import type {
+  AppAction,
+  ControllerMappingRecord,
+  MappingContext,
+  RideInputId,
+} from "@shared/types";
 
 interface KeycapProps {
   children: ReactNode;
@@ -18,6 +24,46 @@ export function Keycap({ children, active = false, className = "" }: KeycapProps
       {children}
     </kbd>
   );
+}
+
+const COMPACT_INPUT_LABELS: Record<RideInputId, string> = {
+  LEFT: "◀",
+  UP: "▲",
+  RIGHT: "▶",
+  DOWN: "▼",
+  A: "A",
+  B: "B",
+  Y: "Y",
+  Z: "Z",
+  SHFT_UP_L: "Wippe ▲",
+  SHFT_DN_L: "Wippe ▼",
+  POWERUP_L: "PU",
+  ONOFF_L: "Ein/Aus",
+  SHFT_UP_R: "Wippe ▲",
+  SHFT_DN_R: "Wippe ▼",
+  POWERUP_R: "PU",
+  ONOFF_R: "Ein/Aus",
+  LEVER_L_NEG: "Hebel",
+  LEVER_L_POS: "Hebel",
+  LEVER_R_NEG: "Hebel",
+  LEVER_R_POS: "Hebel",
+};
+
+export function formatInputKeycap(inputId: RideInputId): string {
+  return COMPACT_INPUT_LABELS[inputId] ?? inputId;
+}
+
+export function getKeycapLabel(
+  mappings: ControllerMappingRecord[],
+  context: MappingContext,
+  action: AppAction,
+  fallback: string,
+): string {
+  const match = mappings.find(
+    (m) => m.context === context && m.action === action && m.enabled,
+  );
+  if (!match) return fallback;
+  return formatInputKeycap(match.inputId);
 }
 
 export type StatusTone = "positive" | "accent" | "negative" | "neutral" | "info";

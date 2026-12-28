@@ -11,16 +11,34 @@ import type {
   RideInputId,
   SessionRecord,
   UpsertWorkoutInput,
+  WorkoutCategory,
   WorkoutRecord,
 } from "@shared/types";
+import {
+  BUILTIN_PRESET_TEMPLATES,
+  getDefaultParamsForPreset,
+  type PresetParams,
+} from "@shared/workout-presets";
 
 export type ActiveView = "hud" | "workouts" | "history" | "settings";
 export type NavZone = "sidebar" | "content";
+export type WorkoutFilterCategory = "all" | WorkoutCategory;
+
+function buildInitialPresetParams(): Record<string, PresetParams> {
+  const initial: Record<string, PresetParams> = {};
+  for (const template of BUILTIN_PRESET_TEMPLATES) {
+    initial[template.id] = getDefaultParamsForPreset(template);
+  }
+  return initial;
+}
 
 interface AppState {
   activeView: ActiveView;
   navZone: NavZone;
   selectedHistorySessionId: string | null;
+  workoutFilter: WorkoutFilterCategory;
+  selectedWorkoutId: string;
+  presetParamsById: Record<string, PresetParams>;
   loading: boolean;
   error: string | null;
   dbInfo: DbInfo | null;
@@ -34,6 +52,13 @@ interface AppState {
   setActiveView: (view: ActiveView) => void;
   setNavZone: (zone: NavZone) => void;
   setSelectedHistorySessionId: (id: string | null) => void;
+  setWorkoutFilter: (filter: WorkoutFilterCategory) => void;
+  setSelectedWorkoutId: (id: string) => void;
+  setPresetParam: (
+    presetId: string,
+    key: string,
+    value: string | number,
+  ) => void;
   hydrate: () => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
   replaceActionMappings: (
@@ -59,6 +84,9 @@ export const useAppStore = create<AppState>((set) => ({
   activeView: "hud",
   navZone: "content",
   selectedHistorySessionId: null,
+  workoutFilter: "all",
+  selectedWorkoutId: BUILTIN_PRESET_TEMPLATES[0].id,
+  presetParamsById: buildInitialPresetParams(),
   loading: true,
   error: null,
   dbInfo: null,
@@ -72,6 +100,18 @@ export const useAppStore = create<AppState>((set) => ({
   setActiveView: (view) => set({ activeView: view }),
   setNavZone: (zone) => set({ navZone: zone }),
   setSelectedHistorySessionId: (id) => set({ selectedHistorySessionId: id }),
+  setWorkoutFilter: (workoutFilter) => set({ workoutFilter }),
+  setSelectedWorkoutId: (selectedWorkoutId) => set({ selectedWorkoutId }),
+  setPresetParam: (presetId, key, value) =>
+    set((s) => ({
+      presetParamsById: {
+        ...s.presetParamsById,
+        [presetId]: {
+          ...(s.presetParamsById[presetId] ?? {}),
+          [key]: value,
+        },
+      },
+    })),
 
   hydrate: async () => {
     set({ loading: true, error: null });

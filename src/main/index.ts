@@ -57,10 +57,10 @@ function registerBleBridgeIpc(): void {
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
-    height: 840,
+    height: 760,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: "#09090b",
+    backgroundColor: "#141415",
     title: "Radball Indoor Trainer",
     webPreferences: {
       preload: path.join(__dirname, "../preload/index.js"),

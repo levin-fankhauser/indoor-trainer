@@ -233,8 +233,9 @@ export function SessionTelemetryChart({
           {hasTarget ? (
             <button
               type="button"
+              aria-pressed={showTarget}
               onClick={() => setShowTarget((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
                 showTarget
                   ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
                   : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
@@ -247,8 +248,9 @@ export function SessionTelemetryChart({
           {hasHr ? (
             <button
               type="button"
+              aria-pressed={showHr}
               onClick={() => setShowHr((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
                 showHr
                   ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
                   : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
@@ -261,8 +263,9 @@ export function SessionTelemetryChart({
           {hasCad ? (
             <button
               type="button"
+              aria-pressed={showCadence}
               onClick={() => setShowCadence((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
                 showCadence
                   ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
                   : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
@@ -275,8 +278,9 @@ export function SessionTelemetryChart({
           {hasTorque ? (
             <button
               type="button"
+              aria-pressed={showTorque}
               onClick={() => setShowTorque((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
                 showTorque
                   ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
                   : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
@@ -298,6 +302,8 @@ export function SessionTelemetryChart({
         <svg
           viewBox={`0 0 ${viewW} ${height}`}
           className="h-auto w-full cursor-crosshair select-none"
+          role="img"
+          aria-label="Telemetrieverlauf der Trainingseinheit"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoverIdx(null)}
         >
@@ -334,7 +340,7 @@ export function SessionTelemetryChart({
                   x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  className="fill-[#85858b] font-mono text-[11px] tabular-nums"
+                  className="fill-[#85858b] font-mono text-[12px] tabular-nums"
                 >
                   {t}
                 </text>
@@ -348,21 +354,21 @@ export function SessionTelemetryChart({
               <text
                 x={viewW - padR + 8}
                 y={yForHr(hrMax) + 4}
-                className="fill-[#e55b66]/80 font-mono text-[11px] tabular-nums"
+                className="fill-[#ee818a] font-mono text-[12px] tabular-nums"
               >
                 {hrMax}
               </text>
               <text
                 x={viewW - padR + 8}
                 y={yForHr(hrMin) + 3}
-                className="fill-[#e55b66]/80 font-mono text-[11px] tabular-nums"
+                className="fill-[#ee818a] font-mono text-[12px] tabular-nums"
               >
                 {hrMin}
               </text>
               <text
                 x={viewW - padR + 8}
                 y={padT - 6}
-                className="fill-[#e55b66]/80 font-mono text-[11px]"
+                className="fill-[#ee818a] font-mono text-[12px]"
               >
                 BPM
               </text>
@@ -387,7 +393,7 @@ export function SessionTelemetryChart({
                 <text
                   x={x + 3}
                   y={padT + 10}
-                  className="fill-[#4cc38a] font-mono text-[11px]"
+                  className="fill-[#4cc38a] font-mono text-[12px]"
                 >
                   L{lap.index}
                 </text>
@@ -445,7 +451,7 @@ export function SessionTelemetryChart({
               x={xForSec(t)}
               y={padT + chartH + 18}
               textAnchor="middle"
-              className="fill-[#85858b] font-mono text-[11px] tabular-nums"
+              className="fill-[#85858b] font-mono text-[12px] tabular-nums"
             >
               {formatDuration(t)}
             </text>

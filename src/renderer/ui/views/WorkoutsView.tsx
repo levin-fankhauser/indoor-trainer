@@ -76,25 +76,18 @@ export function WorkoutsView() {
   const workouts = useAppStore((s) => s.workouts);
   const upsertWorkout = useAppStore((s) => s.upsertWorkout);
   const deleteWorkout = useAppStore((s) => s.deleteWorkout);
+  const filter = useAppStore((s) => s.workoutFilter);
+  const setFilter = useAppStore((s) => s.setWorkoutFilter);
+  const selectedId = useAppStore((s) => s.selectedWorkoutId);
+  const setSelectedId = useAppStore((s) => s.setSelectedWorkoutId);
+  const paramsByPreset = useAppStore((s) => s.presetParamsById);
+  const setPresetParam = useAppStore((s) => s.setPresetParam);
   const trainerStatus = useBleStore((s) => s.trainer.status);
   const startError = useWorkoutStore((s) => s.startError);
   const setStartError = useWorkoutStore((s) => s.setStartError);
   const activeWorkoutStatus = useWorkoutStore((s) => s.status);
 
-  const [filter, setFilter] = useState<FilterCategory>("all");
-  const [selectedId, setSelectedId] = useState<string>(
-    BUILTIN_PRESET_TEMPLATES[0].id,
-  );
-  const [paramsByPreset, setParamsByPreset] = useState<
-    Record<string, PresetParams>
-  >(() => {
-    const initial: Record<string, PresetParams> = {};
-    for (const template of BUILTIN_PRESET_TEMPLATES) {
-      initial[template.id] = getDefaultParamsForPreset(template);
-    }
-    return initial;
-  });
-
+  const [customDrafts, setCustomDrafts] = useState<Record<string, string>>({});
   const [editorDraft, setEditorDraft] =
     useState<WorkoutEditorInitialDraft | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -253,13 +246,7 @@ export function WorkoutsView() {
     key: string,
     value: string | number,
   ) => {
-    setParamsByPreset((prev) => ({
-      ...prev,
-      [presetId]: {
-        ...(prev[presetId] ?? {}),
-        [key]: value,
-      },
-    }));
+    setPresetParam(presetId, key, value);
   };
 
   const handleStart = async () => {
@@ -479,7 +466,7 @@ export function WorkoutsView() {
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.02em] text-[#ededed]">
+          <h1 className="text-[28px] leading-[1.15] font-medium text-[#ededed]">
             Workouts
           </h1>
           <p className="mt-1 text-sm text-[#a1a1a6]">
@@ -515,8 +502,9 @@ export function WorkoutsView() {
             <button
               key={cat}
               type="button"
+              aria-pressed={filter === cat}
               onClick={() => handleFilterChange(cat)}
-              className={`h-8 rounded-[4px] px-3 text-xs font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`h-8 rounded-[4px] px-3 text-xs font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
                 filter === cat
                   ? "bg-[#232325] text-[#ededed]"
                   : "text-[#a1a1a6] hover:text-[#ededed]"
@@ -529,6 +517,8 @@ export function WorkoutsView() {
 
       {statusBanner ? (
         <div
+          role={statusBanner.type === "error" ? "alert" : "status"}
+          aria-live="polite"
           className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
             statusBanner.type === "error"
               ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
@@ -550,7 +540,7 @@ export function WorkoutsView() {
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
-            className="text-xs text-[#85858b] transition-colors duration-150 hover:text-[#ededed]"
+            className="h-7 rounded-[6px] px-2 text-xs text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
           >
             Schliessen
           </button>
@@ -562,7 +552,7 @@ export function WorkoutsView() {
           <div className="flex items-center gap-2.5">
             <AlertCircle
               strokeWidth={1.5}
-              className="h-4 w-4 shrink-0 text-[#eab308]"
+              className="h-4 w-4 shrink-0 text-[#a1a1a6]"
             />
             <span>
               <span className="font-medium">Trainer erforderlich:</span>{" "}
@@ -574,8 +564,9 @@ export function WorkoutsView() {
           </div>
           <button
             type="button"
+            data-nav-connect="true"
             onClick={() => deviceManager.connectTrainer()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
           >
             <Bluetooth strokeWidth={1.5} className="h-4 w-4" />
             <span>Trainer verbinden</span>
@@ -584,7 +575,10 @@ export function WorkoutsView() {
       ) : null}
 
       {startError ? (
-        <div className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]">
+        <div
+          role="alert"
+          className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]"
+        >
           {startError}
         </div>
       ) : null}
@@ -624,7 +618,7 @@ export function WorkoutsView() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2 text-xs text-[#a1a1a6]">
                     {srcLabel ? (
-                      <span className="font-mono text-[#85858b]">
+                      <span className="font-mono text-[#a1a1a6]">
                         {srcLabel}
                       </span>
                     ) : null}
@@ -634,9 +628,9 @@ export function WorkoutsView() {
                     </span>
                   </div>
                 </div>
-                <div className="mt-2 flex items-center gap-3 font-mono text-xs tabular-nums text-[#85858b]">
+                <div className="mt-2 flex items-center gap-3 font-mono text-xs tabular-nums text-[#a1a1a6]">
                   <span className="inline-flex items-center gap-1.5">
-                    <Clock strokeWidth={1.5} className="h-3.5 w-3.5" />
+                    <Clock strokeWidth={1.5} className="h-4 w-4" />
                     {formatDuration(durationSec)}
                   </span>
                   <span>{workout.definition.blocks.length} Blöcke</span>
@@ -684,10 +678,10 @@ export function WorkoutsView() {
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-3 font-mono text-xs tabular-nums text-[#85858b]">
+                <div className="mt-3 flex items-center justify-between gap-3 font-mono text-xs tabular-nums text-[#a1a1a6]">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock strokeWidth={1.5} className="h-3.5 w-3.5" />
+                      <Clock strokeWidth={1.5} className="h-4 w-4" />
                       {formatDuration(durationSec)}
                     </span>
                     {built?.definition.reactive?.enabled ? (
@@ -708,7 +702,7 @@ export function WorkoutsView() {
           {resolvedSelected ? (
             <div
               data-nav-zone="workout-detail"
-              className="sticky top-0 space-y-5 rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6"
+              className="sticky top-0 space-y-5 rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
@@ -723,7 +717,7 @@ export function WorkoutsView() {
                       </span>
                     ) : null}
                   </div>
-                  <h2 className="mt-2 text-xl font-medium tracking-[-0.01em] text-[#ededed]">
+                  <h2 className="mt-2 text-xl font-medium text-[#ededed]">
                     {resolvedSelected.title}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#a1a1a6]">
@@ -767,23 +761,23 @@ export function WorkoutsView() {
                       <span>.zwo exportieren</span>
                     </button>
                     {confirmDeleteId === selectedCustom.id ? (
-                      <div className="flex h-8 items-center gap-1.5 rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 px-2.5 text-xs">
+                      <div className="flex h-8 items-center gap-1.5 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-2.5 text-xs">
                         <span className="text-[#f3a3a6]">Löschen?</span>
                         <button
                           type="button"
                           onClick={() =>
                             void handleDeleteCustom(selectedCustom.id)
                           }
-                          className="rounded-[4px] bg-[#e5484d] px-2 py-0.5 font-medium text-white hover:opacity-90"
+                          className="h-7 rounded-[4px] bg-[#c62a2f] px-2.5 font-medium text-white hover:opacity-90"
                         >
-                          Ja
+                          Löschen
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-[4px] bg-[#232325] px-2 py-0.5 text-[#ededed] hover:bg-[#2c2c2f]"
+                          className="h-7 rounded-[4px] bg-[#232325] px-2.5 text-[#ededed] hover:bg-[#2c2c2f]"
                         >
-                          Nein
+                          Abbrechen
                         </button>
                       </div>
                     ) : (
@@ -876,11 +870,11 @@ export function WorkoutsView() {
                             })}
                             {param.customNumber ? (
                               <label
-                                className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs transition-[border-color,background-color] duration-150 ${
+                                className={`flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs transition-[border-color,background-color] duration-150 ease-(--ease-ui) ${
                                   typeof currentVal === "number" &&
                                   !param.options.some((o) => o.value === currentVal)
                                     ? "border-[#eab308]/60 bg-[#232325] text-[#ededed]"
-                                    : "border-[#ededed]/[0.08] bg-[#19191b] text-[#a1a1a6] focus-within:border-[#ededed]/30"
+                                    : "border-[#ededed]/35 bg-[#19191b] text-[#a1a1a6]"
                                 }`}
                               >
                                 <input
@@ -888,12 +882,36 @@ export function WorkoutsView() {
                                   min={param.customNumber.min}
                                   max={param.customNumber.max}
                                   step={param.customNumber.step}
+                                  aria-label={`${param.label} (${param.customNumber.unit})`}
                                   placeholder={param.customNumber.placeholder}
                                   value={
-                                    typeof currentVal === "number" ? currentVal : ""
+                                    customDrafts[`${selectedTemplate.id}:${param.key}`] !==
+                                    undefined
+                                      ? customDrafts[
+                                          `${selectedTemplate.id}:${param.key}`
+                                        ]
+                                      : typeof currentVal === "number"
+                                        ? String(currentVal)
+                                        : ""
                                   }
                                   onChange={(e) => {
-                                    const raw = e.target.value.trim();
+                                    const draftKey = `${selectedTemplate.id}:${param.key}`;
+                                    setCustomDrafts((prev) => ({
+                                      ...prev,
+                                      [draftKey]: e.target.value,
+                                    }));
+                                  }}
+                                  onBlur={() => {
+                                    const draftKey = `${selectedTemplate.id}:${param.key}`;
+                                    if (customDrafts[draftKey] === undefined) {
+                                      return;
+                                    }
+                                    const raw = customDrafts[draftKey].trim();
+                                    setCustomDrafts((prev) => {
+                                      const copy = { ...prev };
+                                      delete copy[draftKey];
+                                      return copy;
+                                    });
                                     if (raw === "") {
                                       handleParamChange(
                                         selectedTemplate.id,
@@ -914,7 +932,12 @@ export function WorkoutsView() {
                                       clamped,
                                     );
                                   }}
-                                  className="w-14 bg-transparent font-mono font-medium tabular-nums text-[#ededed] placeholder:text-[#85858b] focus:outline-none"
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.currentTarget.blur();
+                                    }
+                                  }}
+                                  className="w-14 bg-transparent font-mono font-medium tabular-nums text-[#ededed] placeholder:text-[#85858b]"
                                 />
                                 <span className="font-mono text-[#85858b]">
                                   {param.customNumber.unit}
@@ -986,7 +1009,7 @@ export function WorkoutsView() {
                     activeWorkoutStatus === "paused"
                   }
                   onClick={() => void handleStart()}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#ededed] px-5 text-sm font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#232325] disabled:text-[#85858b]"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#ededed] px-5 text-sm font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#232325] disabled:text-[#a1a1a6]"
                 >
                   <Play strokeWidth={1.5} className="h-4 w-4 fill-current" />
                   <span>

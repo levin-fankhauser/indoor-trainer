@@ -1,3 +1,4 @@
+import { useId, useMemo } from "react";
 import { getZoneForPower } from "@shared/training-zones";
 import type { WorkoutBlock, WorkoutDefinition } from "@shared/types";
 import {
@@ -62,75 +63,113 @@ export function WorkoutProfileChart({
   livePowerTrace,
   compact = false,
 }: WorkoutProfileChartProps) {
+  const stripePatternId = useId();
   const safeFtp = Math.max(50, ftpWatts);
-  const totalSec = Math.max(1, getTotalDurationSec(definition));
+  const totalSec = useMemo(
+    () => Math.max(1, getTotalDurationSec(definition)),
+    [definition],
+  );
   const width = 600;
   const topPad = compact ? 4 : 12;
   const bottomPad = compact ? 2 : 12;
   const chartH = height - topPad - bottomPad;
 
-  const blockMaxPct = Math.max(
-    130,
-    ...definition.blocks.map((b) => getBlockIntensityPct(b, safeFtp)),
-  );
-  const maxLivePowerWatts =
-    livePowerTrace && livePowerTrace.length > 0
-      ? Math.max(...livePowerTrace.map((pt) => pt.powerW))
-      : 0;
-  const maxLivePct = maxLivePowerWatts > 0 ? (maxLivePowerWatts / safeFtp) * 100 : 0;
+  const blockMaxPct = useMemo(() => {
+    let max = 130;
+    for (let i = 0; i < definition.blocks.length; i++) {
+      const pct = getBlockIntensityPct(definition.blocks[i], safeFtp);
+      if (pct > max) max = pct;
+    }
+    return max;
+  }, [definition.blocks, safeFtp]);
+
+  const maxLivePowerWatts = useMemo(() => {
+    if (!livePowerTrace || livePowerTrace.length === 0) return 0;
+    let max = 0;
+    for (let i = 0; i < livePowerTrace.length; i++) {
+      const p = livePowerTrace[i].powerW;
+      if (p > max) max = p;
+    }
+    return max;
+  }, [livePowerTrace]);
+
+  const maxLivePct =
+    maxLivePowerWatts > 0 ? (maxLivePowerWatts / safeFtp) * 100 : 0;
   const maxPct = Math.min(600, Math.max(blockMaxPct, maxLivePct * 1.08));
 
   const ftpY = topPad + chartH * (1 - 100 / maxPct);
   const ftpTopPct = Math.max(4, Math.min(92, (ftpY / height) * 100));
   const scaleMaxWatts = Math.round((maxPct / 100) * safeFtp);
 
-  let cursorSec = 0;
-  const bars = definition.blocks.map((block, index) => {
-    const startSec = cursorSec;
-    cursorSec += Math.max(0, block.durationSec);
-    const x = (startSec / totalSec) * width;
-    const w = Math.max(1, (Math.max(0, block.durationSec) / totalSec) * width);
-    const pct = getBlockIntensityPct(block, safeFtp);
-    const barH = Math.max(4, (pct / maxPct) * chartH);
-    const y = topPad + chartH - barH;
-    const color = getBlockColor(block, safeFtp);
-    const isActive = currentBlockIndex === index;
-    const isPast =
-      currentBlockIndex !== undefined && index < currentBlockIndex;
+  const bars = useMemo(() => {
+    let cursorSec = 0;
+    return definition.blocks.map((block, index) => {
+      const startSec = cursorSec;
+      cursorSec += Math.max(0, block.durationSec);
+      const x = (startSec / totalSec) * width;
+      const w = Math.max(
+        1,
+        (Math.max(0, block.durationSec) / totalSec) * width,
+      );
+      const pct = getBlockIntensityPct(block, safeFtp);
+      const barH = Math.max(4, (pct / maxPct) * chartH);
+      const y = topPad + chartH - barH;
+      const color = getBlockColor(block, safeFtp);
+      const isActive = currentBlockIndex === index;
+      const isPast =
+        currentBlockIndex !== undefined && index < currentBlockIndex;
 
-    return { index, block, x, w, y, barH, color, isActive, isPast };
-  });
+      return { index, block, x, w, y, barH, color, isActive, isPast };
+    });
+  }, [
+    definition.blocks,
+    totalSec,
+    width,
+    safeFtp,
+    maxPct,
+    chartH,
+    topPad,
+    currentBlockIndex,
+  ]);
 
   const playheadX =
     typeof timelineSec === "number"
       ? Math.max(0, Math.min(width, (timelineSec / totalSec) * width))
       : null;
 
-  const traceSegments =
-    livePowerTrace && livePowerTrace.length > 0
-      ? groupTraceSegments(livePowerTrace).map((seg) => ({
-          segmentId: seg[0].segmentId,
-          coords: seg.map((pt) => {
-            const x = Math.max(0, Math.min(width, (pt.timelineSec / totalSec) * width));
-            const pct = Math.min(maxPct, Math.max(0, (pt.powerW / safeFtp) * 100));
-            const y = topPad + chartH * (1 - pct / maxPct);
-            return { x, y };
-          }),
-        }))
-      : [];
+  const traceSegments = useMemo(() => {
+    if (!livePowerTrace || livePowerTrace.length === 0) return [];
+    return groupTraceSegments(livePowerTrace).map((seg) => ({
+      segmentId: seg[0].segmentId,
+      coords: seg.map((pt) => {
+        const x = Math.max(
+          0,
+          Math.min(width, (pt.timelineSec / totalSec) * width),
+        );
+        const pct = Math.min(maxPct, Math.max(0, (pt.powerW / safeFtp) * 100));
+        const y = topPad + chartH * (1 - pct / maxPct);
+        return { x, y };
+      }),
+    }));
+  }, [livePowerTrace, totalSec, width, maxPct, safeFtp, topPad, chartH]);
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] p-3">
+    <div
+      className={`w-full overflow-hidden rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] ${
+        compact ? "p-2" : "p-3"
+      }`}
+    >
       <div className="relative w-full" style={{ height }}>
         <svg
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
           className="block h-full w-full"
+          role="img"
           aria-label="Workout-Intensitätsprofil"
         >
           <defs>
             <pattern
-              id="reactive-stripe"
+              id={stripePatternId}
               width="8"
               height="8"
               patternUnits="userSpaceOnUse"
@@ -169,7 +208,7 @@ export function WorkoutProfileChart({
                 width={Math.max(1, w - 1)}
                 height={barH}
                 rx="1.5"
-                fill={block.reactiveAllowed ? "url(#reactive-stripe)" : color}
+                fill={block.reactiveAllowed ? `url(#${stripePatternId})` : color}
                 fillOpacity={
                   isActive ? 0.95 : isPast ? 0.3 : block.reactiveAllowed ? 0.85 : 0.72
                 }

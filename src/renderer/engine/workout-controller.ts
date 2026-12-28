@@ -155,16 +155,18 @@ class WorkoutController {
       snapshot: engine.getSnapshot(),
     });
     useBleStore.getState().setPauseOverlayOpen(false);
+    useBleStore.getState().setHudCompact(true);
     useAppStore.getState().setActiveView("hud");
+    useAppStore.getState().setNavZone("content");
 
     this.startTimer();
     return true;
   }
 
-  pause(): void {
+  pause(intent: "pause" | "finish" = "pause"): void {
     if (!this.engine) return;
     this.engine.pause();
-    useBleStore.getState().setPauseOverlayOpen(true);
+    useBleStore.getState().setPauseOverlayOpen(true, intent);
   }
 
   resume(): void {
@@ -238,6 +240,7 @@ class WorkoutController {
 
     engine?.discard();
     useBleStore.getState().setPauseOverlayOpen(false);
+    useBleStore.getState().setHudCompact(false);
     useWorkoutStore.getState().resetActiveWorkout();
 
     if (sessionId) {
@@ -417,6 +420,7 @@ class WorkoutController {
         .appendLog("error", `[DB] Session abschliessen fehlgeschlagen: ${msg}`);
     }
 
+    useBleStore.getState().setHudCompact(false);
     useWorkoutStore.getState().resetActiveWorkout();
     useWorkoutStore.getState().setCompletedSummary({
       sessionId,

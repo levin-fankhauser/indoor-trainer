@@ -22,6 +22,7 @@ import type {
 } from "@shared/types";
 import { formatDuration, getTotalDurationSec } from "@shared/workout-presets";
 import { StatusDot } from "./Keycap";
+import { Modal } from "./Modal";
 import { WorkoutProfileChart } from "./WorkoutProfileChart";
 
 export interface WorkoutEditorInitialDraft {
@@ -66,6 +67,37 @@ export function WorkoutEditorModal({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const initialSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        name: initialDraft.name,
+        category: initialDraft.category,
+        description: initialDraft.definition.description ?? "",
+        blocks: initialDraft.definition.blocks,
+      }),
+    [initialDraft],
+  );
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify({
+        name,
+        category,
+        description,
+        blocks,
+      }) !== initialSnapshot,
+    [name, category, description, blocks, initialSnapshot],
+  );
+
+  const handleRequestClose = () => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  };
 
   // Collapsible interval/series generator
   const [genOpen, setGenOpen] = useState(false);
@@ -294,26 +326,39 @@ export function WorkoutEditorModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open
+      onClose={handleRequestClose}
+      labelledBy="workout-editor-title"
+      maxWidthClass="max-w-4xl"
+      zIndexClass="z-50"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#ededed]/[0.1] bg-[#19191b]">
+      <div className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-[#ededed]/[0.12] bg-[#19191b]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#ededed]/[0.08] px-6 py-4">
           <div>
-            <h2 className="text-lg font-medium text-[#ededed]">
-              {initialDraft.isNew ? "Neues Workout" : "Workout bearbeiten"}
-            </h2>
-            <p className="mt-0.5 font-mono text-xs tabular-nums text-[#85858b]">
+            <div className="flex items-center gap-2">
+              <h2
+                id="workout-editor-title"
+                className="text-lg font-medium text-[#ededed]"
+              >
+                {initialDraft.isNew ? "Neues Workout" : "Workout bearbeiten"}
+              </h2>
+              {isDirty ? (
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#eab308]">
+                  <StatusDot tone="accent" />
+                  <span>Ungespeichert</span>
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 font-mono text-xs tabular-nums text-[#a1a1a6]">
               {blocks.length} Blöcke · {formatDuration(totalSec)}
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+            onClick={handleRequestClose}
+            className="rounded-lg p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
             aria-label="Schliessen"
           >
             <X strokeWidth={1.5} className="h-4 w-4" />
@@ -322,8 +367,36 @@ export function WorkoutEditorModal({
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          {confirmDiscard ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5484d]/35 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]"
+            >
+              <span>Ungespeicherte Änderungen verwerfen?</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDiscard(false)}
+                  className="h-7 rounded-[6px] border border-[#ededed]/[0.14] bg-[#232325] px-3 font-medium text-[#ededed] hover:bg-[#2c2c2f]"
+                >
+                  Weiter bearbeiten
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="h-7 rounded-[6px] bg-[#c62a2f] px-3 font-medium text-white hover:opacity-90"
+                >
+                  Verwerfen
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           {error ? (
-            <div className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]">
+            <div
+              role="alert"
+              className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#f3a3a6]"
+            >
               {error}
             </div>
           ) : null}
@@ -337,7 +410,7 @@ export function WorkoutEditorModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="z. B. Meine Antritts-Einheit"
-                className="h-9 w-full rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-sm text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#ededed]/35 bg-[#141415] px-3 text-sm text-[#ededed] placeholder:text-[#85858b]"
               />
             </label>
             <label className="sm:col-span-3">
@@ -346,7 +419,7 @@ export function WorkoutEditorModal({
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as WorkoutCategory)}
-                  className="h-9 w-full appearance-none rounded-lg border border-[#ededed]/[0.1] bg-[#141415] pr-8 pl-3 text-sm text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                  className="h-9 w-full appearance-none rounded-lg border border-[#ededed]/35 bg-[#141415] pr-8 pl-3 text-sm text-[#ededed]"
                 >
                   <option value="custom" className="bg-[#19191b] text-[#ededed]">
                     Eigene
@@ -388,7 +461,7 @@ export function WorkoutEditorModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Kurze Notiz zum Ziel der Einheit"
-                className="h-9 w-full rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#ededed]/35 bg-[#141415] px-3 text-xs text-[#ededed] placeholder:text-[#85858b]"
               />
             </label>
           </div>
@@ -415,43 +488,44 @@ export function WorkoutEditorModal({
                 <button
                   type="button"
                   onClick={() => addQuickBlock("erg")}
-                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18]"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18]"
                 >
                   <StatusDot tone="info" />
-                  <Plus strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                  <Plus strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
                   <span>ERG-Block</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => addQuickBlock("sprint")}
-                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18]"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18]"
                 >
                   <StatusDot tone="accent" />
-                  <Plus strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                  <Plus strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
                   <span>Sprint-Block</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => addQuickBlock("rest")}
-                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18]"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18]"
                 >
                   <StatusDot tone="neutral" />
-                  <Plus strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                  <Plus strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
                   <span>Pause</span>
                 </button>
               </div>
 
               <button
                 type="button"
+                aria-expanded={genOpen}
                 onClick={() => setGenOpen((v) => !v)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 hover:border-[#ededed]/[0.16] hover:text-[#ededed]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
               >
-                <Repeat strokeWidth={1.5} className="h-3.5 w-3.5 text-[#eab308]" />
+                <Repeat strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
                 <span>Serien-Generator</span>
                 {genOpen ? (
-                  <ChevronUp strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  <ChevronUp strokeWidth={1.5} className="h-4 w-4" />
                 ) : (
-                  <ChevronDown strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  <ChevronDown strokeWidth={1.5} className="h-4 w-4" />
                 )}
               </button>
             </div>
@@ -469,7 +543,7 @@ export function WorkoutEditorModal({
                       max={40}
                       value={genReps}
                       onChange={(e) => setGenReps(Number(e.target.value) || 1)}
-                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed]"
                     />
                   </label>
                   <label>
@@ -482,7 +556,7 @@ export function WorkoutEditorModal({
                       max={3600}
                       value={genWorkSec}
                       onChange={(e) => setGenWorkSec(Number(e.target.value) || 1)}
-                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed]"
                     />
                   </label>
                   <label>
@@ -493,7 +567,7 @@ export function WorkoutEditorModal({
                       max={1800}
                       value={genRestSec}
                       onChange={(e) => setGenRestSec(Number(e.target.value) || 0)}
-                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed]"
                     />
                   </label>
                   <label>
@@ -508,7 +582,7 @@ export function WorkoutEditorModal({
                       onChange={(e) =>
                         setGenRestFtpPct(Number(e.target.value) || 50)
                       }
-                      className="h-8 w-full rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                      className="h-8 w-full rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2.5 font-mono tabular-nums text-[#ededed]"
                     />
                   </label>
                 </div>
@@ -522,7 +596,7 @@ export function WorkoutEditorModal({
                         onChange={(e) =>
                           setGenWorkMode(e.target.value as "slope" | "erg")
                         }
-                        className="h-8 appearance-none rounded-[6px] border border-[#ededed]/[0.1] bg-[#0f0f10] pr-7 pl-2.5 text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                        className="h-8 appearance-none rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] pr-7 pl-2.5 text-[#ededed]"
                       >
                         <option
                           value="slope"
@@ -539,7 +613,7 @@ export function WorkoutEditorModal({
                       </select>
                       <ChevronDown
                         strokeWidth={1.5}
-                        className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-[#85858b]"
+                        className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-[#85858b]"
                       />
                     </div>
                   </label>
@@ -625,9 +699,9 @@ export function WorkoutEditorModal({
                   <button
                     type="button"
                     onClick={handleAppendSeries}
-                    className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
+                    className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
                   >
-                    <Plus strokeWidth={1.5} className="h-3.5 w-3.5" />
+                    <Plus strokeWidth={1.5} className="h-4 w-4" />
                     <span>Serie hinzufügen</span>
                   </button>
                 </div>
@@ -664,16 +738,17 @@ export function WorkoutEditorModal({
                       </span>
                       <input
                         type="text"
+                        aria-label={`Block ${idx + 1} Bezeichnung`}
                         value={block.label}
                         onChange={(e) =>
                           updateBlock(idx, { label: e.target.value })
                         }
                         placeholder="Bezeichnung"
-                        className="h-8 min-w-[140px] flex-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2.5 text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
+                        className="h-8 min-w-[140px] flex-1 rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2.5 text-[#ededed] placeholder:text-[#85858b]"
                       />
 
                       {/* Duration */}
-                      <div className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums">
+                      <div className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2 font-mono tabular-nums">
                         <input
                           type="number"
                           min={0}
@@ -682,8 +757,8 @@ export function WorkoutEditorModal({
                           onChange={(e) =>
                             setBlockDurationPart(idx, "min", e.target.value)
                           }
-                          className="w-9 bg-transparent text-right text-[#ededed] focus:outline-none"
-                          aria-label="Minuten"
+                          className="w-9 bg-transparent text-right text-[#ededed]"
+                          aria-label={`Block ${idx + 1} Minuten`}
                         />
                         <span className="text-[#85858b]">m</span>
                         <input
@@ -694,8 +769,8 @@ export function WorkoutEditorModal({
                           onChange={(e) =>
                             setBlockDurationPart(idx, "sec", e.target.value)
                           }
-                          className="w-9 bg-transparent text-right text-[#ededed] focus:outline-none"
-                          aria-label="Sekunden"
+                          className="w-9 bg-transparent text-right text-[#ededed]"
+                          aria-label={`Block ${idx + 1} Sekunden`}
                         />
                         <span className="text-[#85858b]">s</span>
                       </div>
@@ -703,14 +778,15 @@ export function WorkoutEditorModal({
                       {/* Mode */}
                       <div className="relative">
                         <select
+                          aria-label={`Block ${idx + 1} Modus`}
                           value={isSlope ? "slope" : "erg"}
                           onChange={(e) =>
                             handleModeChange(idx, e.target.value as WorkoutMode)
                           }
-                          className={`h-8 appearance-none rounded-[6px] border pr-7 pl-2.5 font-medium focus:outline-none ${
+                          className={`h-8 appearance-none rounded-[6px] border pr-7 pl-2.5 font-medium ${
                             isSlope
-                              ? "border-[#eab308]/40 bg-[#eab308]/10 text-[#eab308]"
-                              : "border-[#ededed]/[0.12] bg-[#232325] text-[#ededed]"
+                              ? "border-[#eab308]/55 bg-[#eab308]/10 text-[#eab308]"
+                              : "border-[#ededed]/35 bg-[#232325] text-[#ededed]"
                           }`}
                         >
                           <option
@@ -728,7 +804,7 @@ export function WorkoutEditorModal({
                         </select>
                         <ChevronDown
                           strokeWidth={1.5}
-                          className={`pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 ${
+                          className={`pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 ${
                             isSlope ? "text-[#eab308]" : "text-[#85858b]"
                           }`}
                         />
@@ -739,6 +815,7 @@ export function WorkoutEditorModal({
                         <div className="flex items-center gap-1.5">
                           <div className="relative">
                             <select
+                              aria-label={`Block ${idx + 1} Slope-Quelle`}
                               value={usesSprintGear ? "gear" : "grade"}
                               onChange={(e) => {
                                 if (e.target.value === "gear") {
@@ -755,7 +832,7 @@ export function WorkoutEditorModal({
                                   });
                                 }
                               }}
-                              className="h-8 appearance-none rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] pr-7 pl-2.5 text-[#ededed] focus:border-[#ededed]/30 focus:outline-none"
+                              className="h-8 appearance-none rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] pr-7 pl-2.5 text-[#ededed]"
                             >
                               <option
                                 value="gear"
@@ -772,16 +849,17 @@ export function WorkoutEditorModal({
                             </select>
                             <ChevronDown
                               strokeWidth={1.5}
-                              className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-[#85858b]"
+                              className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-[#85858b]"
                             />
                           </div>
                           {!usesSprintGear ? (
-                            <label className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums">
+                            <label className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2 font-mono tabular-nums">
                               <input
                                 type="number"
                                 min={-2}
                                 max={20}
                                 step={0.5}
+                                aria-label={`Block ${idx + 1} Steigung in Prozent`}
                                 value={block.targetGradePct ?? 0}
                                 onChange={(e) => {
                                   const val = Number(e.target.value);
@@ -791,7 +869,7 @@ export function WorkoutEditorModal({
                                     preSwitchGradePct: val,
                                   });
                                 }}
-                                className="w-12 bg-transparent text-right text-[#eab308] focus:outline-none"
+                                className="w-12 bg-transparent text-right text-[#eab308]"
                               />
                               <span className="text-[#85858b]">%</span>
                             </label>
@@ -825,16 +903,21 @@ export function WorkoutEditorModal({
                                 });
                               }
                             }}
-                            className="h-8 rounded-[6px] border border-[#ededed]/[0.08] bg-[#232325] px-2 font-mono text-xs text-[#a1a1a6] transition-colors hover:text-[#ededed]"
+                            className="h-8 rounded-[6px] border border-[#ededed]/[0.1] bg-[#232325] px-2 font-mono text-xs text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:text-[#ededed]"
                             title="Zwischen % FTP und festen Watt umschalten"
                           >
                             {usesFixedWatts ? "W" : "% FTP"}
                           </button>
-                          <label className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums">
+                          <label className="flex h-8 items-center gap-1 rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2 font-mono tabular-nums">
                             <input
                               type="number"
                               min={usesFixedWatts ? 30 : 20}
                               max={usesFixedWatts ? 1500 : 300}
+                              aria-label={
+                                usesFixedWatts
+                                  ? `Block ${idx + 1} Ziel in Watt`
+                                  : `Block ${idx + 1} Ziel in Prozent FTP`
+                              }
                               value={
                                 usesFixedWatts
                                   ? Math.round(block.targetWatts ?? 150)
@@ -845,18 +928,34 @@ export function WorkoutEditorModal({
                                 if (!Number.isFinite(val)) return;
                                 if (usesFixedWatts) {
                                   updateBlock(idx, {
-                                    targetWatts: Math.max(30, Math.round(val)),
+                                    targetWatts: Math.round(val),
                                   });
                                 } else {
                                   updateBlock(idx, {
+                                    targetFtpPct: Math.round(val),
+                                  });
+                                }
+                              }}
+                              onBlur={() => {
+                                if (usesFixedWatts) {
+                                  const raw = block.targetWatts ?? 150;
+                                  updateBlock(idx, {
+                                    targetWatts: Math.max(
+                                      30,
+                                      Math.min(1500, Math.round(raw)),
+                                    ),
+                                  });
+                                } else {
+                                  const raw = block.targetFtpPct ?? 60;
+                                  updateBlock(idx, {
                                     targetFtpPct: Math.max(
                                       20,
-                                      Math.min(300, Math.round(val)),
+                                      Math.min(300, Math.round(raw)),
                                     ),
                                   });
                                 }
                               }}
-                              className="w-12 bg-transparent text-right text-[#ededed] focus:outline-none"
+                              className="w-12 bg-transparent text-right text-[#ededed]"
                             />
                             <span className="text-[#85858b]">
                               {usesFixedWatts ? "W" : "%"}
@@ -875,36 +974,40 @@ export function WorkoutEditorModal({
                         <button
                           type="button"
                           disabled={idx === 0}
+                          aria-label={`Block ${idx + 1} nach oben`}
                           onClick={() => moveBlock(idx, -1)}
-                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-30"
+                          className="rounded p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-30"
                           title="Nach oben"
                         >
-                          <ArrowUp strokeWidth={1.5} className="h-3.5 w-3.5" />
+                          <ArrowUp strokeWidth={1.5} className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           disabled={idx === blocks.length - 1}
+                          aria-label={`Block ${idx + 1} nach unten`}
                           onClick={() => moveBlock(idx, 1)}
-                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-30"
+                          className="rounded p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed] disabled:opacity-30"
                           title="Nach unten"
                         >
-                          <ArrowDown strokeWidth={1.5} className="h-3.5 w-3.5" />
+                          <ArrowDown strokeWidth={1.5} className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
+                          aria-label={`Block ${idx + 1} duplizieren`}
                           onClick={() => duplicateBlock(idx)}
-                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+                          className="rounded p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
                           title="Block duplizieren"
                         >
-                          <Copy strokeWidth={1.5} className="h-3.5 w-3.5" />
+                          <Copy strokeWidth={1.5} className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
+                          aria-label={`Block ${idx + 1} löschen`}
                           onClick={() => removeBlock(idx)}
-                          className="rounded p-1.5 text-[#85858b] transition-colors hover:bg-[#e5484d]/15 hover:text-[#e5484d]"
+                          className="rounded p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#e5484d]/15 hover:text-[#f07579]"
                           title="Block löschen"
                         >
-                          <Trash2 strokeWidth={1.5} className="h-3.5 w-3.5" />
+                          <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
@@ -934,12 +1037,17 @@ export function WorkoutEditorModal({
                           value={block.cadenceTargetRpm ?? ""}
                           onChange={(e) => {
                             const raw = e.target.value.trim();
+                            if (raw === "") {
+                              updateBlock(idx, { cadenceTargetRpm: undefined });
+                              return;
+                            }
+                            const parsed = Number(raw);
+                            if (!Number.isFinite(parsed)) return;
                             updateBlock(idx, {
-                              cadenceTargetRpm:
-                                raw === "" ? undefined : Math.round(Number(raw)),
+                              cadenceTargetRpm: Math.round(parsed),
                             });
                           }}
-                          className="h-7 w-14 rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 font-mono tabular-nums text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
+                          className="h-7 w-14 rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2 font-mono tabular-nums text-[#ededed] placeholder:text-[#85858b]"
                         />
                       </label>
                       <label className="flex min-w-[180px] flex-1 items-center gap-1.5">
@@ -953,7 +1061,7 @@ export function WorkoutEditorModal({
                               cueText: e.target.value || undefined,
                             })
                           }
-                          className="h-7 w-full rounded-[6px] border border-[#ededed]/[0.08] bg-[#0f0f10] px-2 text-[#ededed] placeholder:text-[#85858b] focus:border-[#ededed]/30 focus:outline-none"
+                          className="h-7 w-full rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-2 text-[#ededed] placeholder:text-[#85858b]"
                         />
                       </label>
                     </div>
@@ -969,8 +1077,8 @@ export function WorkoutEditorModal({
           <button
             type="button"
             data-nav-cancel="true"
-            onClick={onClose}
-            className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-4 text-xs font-medium text-[#ededed] transition-[border-color,background-color] duration-150 hover:border-[#ededed]/[0.16] hover:bg-[#232325]"
+            onClick={handleRequestClose}
+            className="h-9 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-4 text-xs font-medium text-[#ededed] transition-[border-color,background-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:bg-[#232325]"
           >
             Abbrechen
           </button>
@@ -978,13 +1086,13 @@ export function WorkoutEditorModal({
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98] disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98] disabled:opacity-50"
           >
             <Save strokeWidth={1.5} className="h-4 w-4" />
             <span>{saving ? "Speichert" : "Workout speichern"}</span>
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

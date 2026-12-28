@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Download, History, X } from "lucide-react";
 import { computeTrainingZones } from "@shared/training-zones";
 import { formatDuration } from "@shared/workout-presets";
 import { workoutController } from "../../engine/workout-controller";
 import { useAppStore } from "../../store/app-store";
 import { useWorkoutStore } from "../../store/workout-store";
+import { Modal } from "./Modal";
 
 export function SessionSummaryModal() {
   const completedSummary = useWorkoutStore((s) => s.completedSummary);
@@ -13,11 +14,17 @@ export function SessionSummaryModal() {
     (s) => s.setSelectedHistorySessionId,
   );
   const [applying, setApplying] = useState(false);
+  const [ftpDeclined, setFtpDeclined] = useState(false);
   const [exportingFit, setExportingFit] = useState(false);
   const [exportMessage, setExportMessage] = useState<{
     type: "ok" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    setFtpDeclined(false);
+    setExportMessage(null);
+  }, [completedSummary?.sessionId]);
 
   if (!completedSummary) return null;
 
@@ -77,23 +84,28 @@ export function SessionSummaryModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open={Boolean(completedSummary)}
+      onClose={handleClose}
+      labelledBy="session-summary-title"
+      maxWidthClass="max-w-2xl"
+      zIndexClass="z-50"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#ededed]/[0.1] bg-[#19191b]">
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-[#ededed]/[0.12] bg-[#19191b]">
         <div className="flex items-start justify-between border-b border-[#ededed]/[0.08] px-6 py-4">
           <div>
-            <h2 className="text-lg font-medium text-[#ededed]">
-              Session abgeschlossen
+            <h2
+              id="session-summary-title"
+              className="text-lg font-medium text-[#ededed]"
+            >
+              Einheit abgeschlossen
             </h2>
-            <p className="mt-0.5 text-xs text-[#85858b]">{title}</p>
+            <p className="mt-0.5 text-xs text-[#a1a1a6]">{title}</p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-[#85858b] transition-colors hover:bg-[#232325] hover:text-[#ededed]"
+            className="rounded-lg p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
             aria-label="Schliessen"
           >
             <X strokeWidth={1.5} className="h-4 w-4" />
@@ -190,8 +202,8 @@ export function SessionSummaryModal() {
                         ftpDelta > 0
                           ? "text-[#4cc38a]"
                           : ftpDelta < 0
-                            ? "text-[#e5484d]"
-                            : "text-[#85858b]"
+                            ? "text-[#f07579]"
+                            : "text-[#a1a1a6]"
                       }`}
                     >
                       {ftpDelta > 0 ? "+" : ""}
@@ -208,22 +220,33 @@ export function SessionSummaryModal() {
                     <CheckCircle2 strokeWidth={1.5} className="h-4 w-4" />
                     <span>Neue FTP übernommen</span>
                   </div>
+                ) : ftpDeclined ? (
+                  <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#ededed]/[0.12] bg-[#19191b] px-3 text-xs text-[#a1a1a6]">
+                    <span>Alte FTP ({oldFtpWatts} W) beibehalten</span>
+                    <button
+                      type="button"
+                      onClick={() => setFtpDeclined(false)}
+                      className="font-medium text-[#ededed] hover:underline"
+                    >
+                      Ändern
+                    </button>
+                  </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={applying}
                       onClick={() => void handleApplyFtp()}
-                      className="h-9 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98] disabled:opacity-50"
+                      className="h-9 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98] disabled:opacity-50"
                     >
-                      {applying ? "Speichert" : "Neuen FTP übernehmen"}
+                      {applying ? "Speichert" : "Neue FTP übernehmen"}
                     </button>
                     <button
                       type="button"
-                      onClick={handleClose}
-                      className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-4 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 hover:border-[#ededed]/[0.16] hover:text-[#ededed]"
+                      onClick={() => setFtpDeclined(true)}
+                      className="h-9 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-4 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
                     >
-                      Alten FTP behalten
+                      Alte FTP behalten
                     </button>
                   </div>
                 )}
@@ -322,10 +345,12 @@ export function SessionSummaryModal() {
           <div className="min-w-0 flex-1 text-xs">
             {exportMessage ? (
               <span
+                role={exportMessage.type === "error" ? "alert" : "status"}
+                aria-live="polite"
                 className={
                   exportMessage.type === "ok"
                     ? "text-[#4cc38a]"
-                    : "text-[#e5484d]"
+                    : "text-[#f07579]"
                 }
               >
                 {exportMessage.text}
@@ -337,7 +362,7 @@ export function SessionSummaryModal() {
               type="button"
               disabled={exportingFit}
               onClick={() => void handleExportFit()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.18] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] disabled:opacity-50"
             >
               <Download strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
               <span>{exportingFit ? "Exportiert" : ".fit exportieren"}</span>
@@ -345,7 +370,7 @@ export function SessionSummaryModal() {
             <button
               type="button"
               onClick={handleOpenHistory}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 hover:border-[#ededed]/[0.16] hover:text-[#ededed]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
             >
               <History strokeWidth={1.5} className="h-4 w-4" />
               <span>Zur Historie</span>
@@ -353,14 +378,14 @@ export function SessionSummaryModal() {
             <button
               type="button"
               onClick={handleClose}
-              className="h-9 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
+              className="h-9 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
             >
               Schliessen
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

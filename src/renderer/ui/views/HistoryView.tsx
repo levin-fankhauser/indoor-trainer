@@ -45,6 +45,7 @@ export function HistoryView() {
   const settings = useAppStore((s) => s.settings);
   const selectedSessionId = useAppStore((s) => s.selectedHistorySessionId);
   const setSelectedSessionId = useAppStore((s) => s.setSelectedHistorySessionId);
+  const setActiveView = useAppStore((s) => s.setActiveView);
   const deleteSession = useAppStore((s) => s.deleteSession);
 
   const [timeframe, setTimeframe] = useState<TimeframeKey>("all");
@@ -205,12 +206,12 @@ export function HistoryView() {
                 setConfirmDeleteId(null);
                 setExportStatus(null);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#a1a1a6] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-[#ededed]"
             >
               <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
               <span>Zurück zur Übersicht</span>
             </button>
-            <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.02em] text-[#ededed]">
+            <h1 className="text-[28px] leading-[1.15] font-medium text-[#ededed]">
               {selectedSession.title}
             </h1>
             <p className="font-mono text-xs tabular-nums text-[#85858b]">
@@ -241,16 +242,16 @@ export function HistoryView() {
                 <button
                   type="button"
                   onClick={() => void handleDeleteSession(selectedSession.id)}
-                  className="rounded-[4px] bg-[#e5484d] px-2 py-0.5 text-xs font-medium text-white hover:opacity-90"
+                  className="h-7 rounded-[4px] bg-[#c62a2f] px-2.5 text-xs font-medium text-white hover:opacity-90"
                 >
-                  Ja
+                  Löschen
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteId(null)}
-                  className="rounded-[4px] bg-[#232325] px-2 py-0.5 text-xs text-[#ededed] hover:bg-[#2c2c2f]"
+                  className="h-7 rounded-[4px] bg-[#232325] px-2.5 text-xs text-[#ededed] hover:bg-[#2c2c2f]"
                 >
-                  Nein
+                  Abbrechen
                 </button>
               </div>
             ) : (
@@ -268,6 +269,8 @@ export function HistoryView() {
 
         {exportStatus ? (
           <div
+            role={exportStatus.type === "error" ? "alert" : "status"}
+            aria-live="polite"
             className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
               exportStatus.type === "error"
                 ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
@@ -283,7 +286,7 @@ export function HistoryView() {
             <button
               type="button"
               onClick={() => setExportStatus(null)}
-              className="ml-3 text-xs text-[#85858b] hover:text-[#ededed]"
+              className="ml-3 h-7 rounded-[6px] px-2 text-xs text-[#a1a1a6] hover:bg-[#232325] hover:text-[#ededed]"
             >
               Schliessen
             </button>
@@ -508,7 +511,7 @@ export function HistoryView() {
                             sp.index === 1
                               ? "text-[#85858b]"
                               : dropPct < -5
-                                ? "text-[#e5484d]"
+                                ? "text-[#f07579]"
                                 : dropPct > 0
                                   ? "text-[#4cc38a]"
                                   : "text-[#a1a1a6]"
@@ -570,7 +573,7 @@ export function HistoryView() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
       <div>
-        <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.02em] text-[#ededed]">
+        <h1 className="text-[28px] leading-[1.15] font-medium text-[#ededed]">
           Historie
         </h1>
         <p className="mt-1 text-sm text-[#a1a1a6]">
@@ -594,6 +597,8 @@ export function HistoryView() {
 
       {exportStatus ? (
         <div
+          role={exportStatus.type === "error" ? "alert" : "status"}
+          aria-live="polite"
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
             exportStatus.type === "error"
               ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
@@ -609,7 +614,7 @@ export function HistoryView() {
           <button
             type="button"
             onClick={() => setExportStatus(null)}
-            className="ml-3 text-xs text-[#85858b] hover:text-[#ededed]"
+            className="ml-3 h-7 rounded-[6px] px-2 text-xs text-[#a1a1a6] hover:bg-[#232325] hover:text-[#ededed]"
           >
             Schliessen
           </button>
@@ -713,24 +718,33 @@ export function HistoryView() {
           </div>
 
           {sessions.length > 0 ? (
-            <label className="flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-2.5 text-xs text-[#85858b] focus-within:border-[#ededed]/30">
+            <label className="flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/35 bg-[#141415] px-2.5 text-xs text-[#a1a1a6]">
               <Search strokeWidth={1.5} className="h-4 w-4" />
               <input
                 type="text"
+                aria-label="Einheiten durchsuchen"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Suchen"
-                className="w-40 bg-transparent text-[#ededed] placeholder:text-[#85858b] focus:outline-none"
+                className="w-40 bg-transparent text-[#ededed] placeholder:text-[#85858b]"
               />
             </label>
           ) : null}
         </div>
 
         {sessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#ededed]/[0.1] py-12 text-center text-sm text-[#85858b]">
-            Noch keine Sessions aufgezeichnet. Starte ein Workout unter{" "}
-            <span className="font-medium text-[#ededed]">Workouts</span>, um
-            eine Einheit im 1-Hz-Raster aufzuzeichnen.
+          <div className="space-y-4 rounded-xl border border-dashed border-[#ededed]/[0.14] py-12 text-center">
+            <div className="text-sm text-[#a1a1a6]">
+              Noch keine Einheiten aufgezeichnet. Starte ein Workout, um deine
+              Leistung im 1-Hz-Raster zu analysieren.
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveView("workouts")}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color] duration-150 hover:bg-white"
+            >
+              <span>Zu den Workouts</span>
+            </button>
           </div>
         ) : filteredSessions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#ededed]/[0.1] py-10 text-center text-xs text-[#85858b]">
@@ -767,6 +781,7 @@ export function HistoryView() {
                       setSelectedSessionId(session.id);
                     }}
                     onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         setExportStatus(null);
@@ -774,14 +789,14 @@ export function HistoryView() {
                         setSelectedSessionId(session.id);
                       }
                     }}
-                    className="cursor-pointer transition-colors duration-150 hover:bg-[#232325]/70"
+                    className="cursor-pointer transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#232325]/70"
                   >
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-1.5 font-medium text-[#ededed]">
                         <span>{session.title}</span>
                         <ChevronRight
                           strokeWidth={1.5}
-                          className="h-3.5 w-3.5 text-[#85858b]"
+                          className="h-4 w-4 text-[#85858b]"
                         />
                       </div>
                       <div className="mt-0.5 font-mono text-xs tabular-nums text-[#85858b]">
@@ -828,10 +843,10 @@ export function HistoryView() {
                           type="button"
                           disabled={exportingId === session.id}
                           onClick={(e) => void handleExportFit(session.id, e)}
-                          className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#141415] px-2 font-mono text-xs text-[#ededed] transition-[border-color,background-color] duration-150 hover:border-[#ededed]/[0.18] hover:bg-[#232325] disabled:opacity-50"
+                          className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#141415] px-2 font-mono text-xs text-[#ededed] transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18] hover:bg-[#232325] disabled:opacity-50"
                           title="Als .fit exportieren"
                         >
-                          <Download strokeWidth={1.5} className="h-3.5 w-3.5 text-[#85858b]" />
+                          <Download strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
                           <span>.fit</span>
                         </button>
                         {confirmDeleteId === session.id ? (
@@ -839,26 +854,27 @@ export function HistoryView() {
                             <button
                               type="button"
                               onClick={() => void handleDeleteSession(session.id)}
-                              className="h-7 rounded-[6px] bg-[#e5484d] px-2 text-xs font-medium text-white hover:opacity-90"
+                              className="h-7 rounded-[6px] bg-[#c62a2f] px-2.5 text-xs font-medium text-white hover:opacity-90"
                             >
-                              OK
+                              Löschen
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="h-7 rounded-[6px] bg-[#232325] px-2 text-xs text-[#ededed] hover:bg-[#2c2c2f]"
+                              className="h-7 rounded-[6px] bg-[#232325] px-2.5 text-xs text-[#ededed] hover:bg-[#2c2c2f]"
                             >
-                              ×
+                              Abbrechen
                             </button>
                           </>
                         ) : (
                           <button
                             type="button"
+                            aria-label={`Einheit ${session.title} löschen`}
                             onClick={() => setConfirmDeleteId(session.id)}
-                            className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#ededed]/[0.08] bg-[#141415] text-[#85858b] transition-[border-color,color] duration-150 hover:border-[#e5484d]/40 hover:text-[#f3a3a6]"
+                            className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#ededed]/[0.1] bg-[#141415] text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#e5484d]/45 hover:text-[#f3a3a6]"
                             title="Einheit löschen"
                           >
-                            <Trash2 strokeWidth={1.5} className="h-3.5 w-3.5" />
+                            <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                           </button>
                         )}
                       </div>
@@ -1012,7 +1028,7 @@ function FtpSparkline({ entries }: { entries: FtpHistoryRecord[] }) {
               x={p.x}
               y={p.y - 8}
               textAnchor="middle"
-              className="fill-[#ededed] font-mono text-[11px] font-medium tabular-nums"
+              className="fill-[#ededed] font-mono text-[12px] font-medium tabular-nums"
             >
               {p.entry.ftpWatts}
             </text>
