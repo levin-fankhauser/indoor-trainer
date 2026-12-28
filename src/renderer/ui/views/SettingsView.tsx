@@ -362,13 +362,13 @@ export function SettingsView() {
   const bleBridgeReady = typeof window !== "undefined" && Boolean(window.bleBridge);
 
   return (
-    <div className="mx-auto max-w-[1120px] space-y-6">
+    <div className="mx-auto max-w-280 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-[1.15] font-medium text-[#ededed]">
+          <h1 className="text-[28px] leading-[1.15] font-medium text-ink-primary">
             Einstellungen
           </h1>
-          <p className="mt-1 text-sm text-[#a1a1a6]">
+          <p className="mt-1 text-sm text-ink-secondary">
             Geräte, Athletenwerte, Controller-Belegung und Diagnose
           </p>
         </div>
@@ -380,7 +380,7 @@ export function SettingsView() {
             className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-medium ${
               toast.tone === "negative"
                 ? "border-[#e5484d]/35 bg-[#e5484d]/10 text-[#f3a3a6]"
-                : "border-[#ededed]/[0.1] bg-[#19191b] text-[#ededed]"
+                : "border-ink-primary/10 bg-surface-card text-ink-primary"
             }`}
           >
             <StatusDot tone={toast.tone} />
@@ -393,7 +393,7 @@ export function SettingsView() {
       <div
         role="tablist"
         aria-label="Einstellungsbereiche"
-        className="flex flex-wrap gap-1 self-start rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] p-1"
+        className="flex flex-wrap gap-1 self-start rounded-lg border border-ink-primary/8 bg-surface-sunken p-1"
       >
         {SETTINGS_TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
@@ -411,13 +411,13 @@ export function SettingsView() {
                 if (id !== "controls") deviceManager.cancelLearn();
                 setActiveTab(id);
               }}
-              className={`inline-flex h-9 items-center gap-2 rounded-[6px] px-3.5 text-xs font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+              className={`inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-xs font-medium transition-[background-color,color] duration-150 ease-ui ${
                 isActive
-                  ? "bg-[#232325] text-[#ededed]"
-                  : "text-[#a1a1a6] hover:text-[#ededed]"
+                  ? "bg-surface-elevated text-ink-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
-              <Icon strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+              <Icon strokeWidth={1.5} className="size-4 shrink-0" />
               <span>{label}</span>
               {showDirtyDot ? (
                 <StatusDot tone="accent" className="ml-0.5" />
@@ -432,13 +432,13 @@ export function SettingsView() {
         <section
           role="tabpanel"
           aria-label="Geräte"
-          className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6"
+          className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-medium text-[#ededed]">
+            <h2 className="text-sm font-medium text-ink-primary">
               Bluetooth-Geräte
             </h2>
-            <span className="text-xs text-[#85858b]">
+            <span className="text-xs text-ink-muted">
               Nicht in den macOS-Systemeinstellungen koppeln
             </span>
           </div>
@@ -572,14 +572,14 @@ export function SettingsView() {
           role="tabpanel"
           aria-label="Athlet & Audio"
           onSubmit={(e) => void handleSaveSettings(e)}
-          className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6"
+          className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-medium text-[#ededed]">
+            <h2 className="text-sm font-medium text-ink-primary">
               Athlet &amp; Training
             </h2>
             {athleteDirty ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#eab308]">
+              <span className="inline-flex items-center gap-1.5 text-xs text-accent">
                 <StatusDot tone="accent" />
                 <span>Ungespeicherte Änderungen</span>
               </span>
@@ -597,7 +597,7 @@ export function SettingsView() {
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="block">
-              <span className="text-xs text-[#a1a1a6]">FTP (Watt)</span>
+              <span className="text-xs text-ink-secondary">FTP (Watt)</span>
               <input
                 type="number"
                 min={50}
@@ -607,15 +607,15 @@ export function SettingsView() {
                   setFtpWatts(e.target.value);
                   setAthleteError(null);
                 }}
-                className="mt-2 h-10 w-full rounded-lg border border-[#ededed]/35 bg-[#141415] px-3 font-mono text-sm tabular-nums text-[#ededed]"
+                className="mt-2 h-10 w-full rounded-lg border border-ink-primary/35 bg-surface-canvas px-3 font-mono text-sm tabular-nums text-ink-primary"
               />
-              <span className="mt-1.5 block text-xs text-[#85858b]">
+              <span className="mt-1.5 block text-xs text-ink-muted">
                 Grundlage für alle Trainingszonen (Z1–Z7)
               </span>
             </label>
 
             <label className="block">
-              <span className="text-xs text-[#a1a1a6]">Gewicht (kg)</span>
+              <span className="text-xs text-ink-secondary">Gewicht (kg)</span>
               <input
                 type="number"
                 min={30}
@@ -626,15 +626,15 @@ export function SettingsView() {
                   setWeightKg(e.target.value);
                   setAthleteError(null);
                 }}
-                className="mt-2 h-10 w-full rounded-lg border border-[#ededed]/35 bg-[#141415] px-3 font-mono text-sm tabular-nums text-[#ededed]"
+                className="mt-2 h-10 w-full rounded-lg border border-ink-primary/35 bg-surface-canvas px-3 font-mono text-sm tabular-nums text-ink-primary"
               />
-              <span className="mt-1.5 block text-xs text-[#85858b]">
+              <span className="mt-1.5 block text-xs text-ink-muted">
                 Für W/kg in der Power-Duration-Curve
               </span>
             </label>
 
             <label className="block">
-              <span className="text-xs text-[#a1a1a6]">
+              <span className="text-xs text-ink-secondary">
                 Pre-Switch ERG → Slope (s)
               </span>
               <input
@@ -647,31 +647,31 @@ export function SettingsView() {
                   setPreSwitchSec(e.target.value);
                   setAthleteError(null);
                 }}
-                className="mt-2 h-10 w-full rounded-lg border border-[#ededed]/35 bg-[#141415] px-3 font-mono text-sm tabular-nums text-[#ededed]"
+                className="mt-2 h-10 w-full rounded-lg border border-ink-primary/35 bg-surface-canvas px-3 font-mono text-sm tabular-nums text-ink-primary"
               />
-              <span className="mt-1.5 block text-xs text-[#85858b]">
+              <span className="mt-1.5 block text-xs text-ink-muted">
                 Schaltet kurz vor Sprints von ERG auf Slope um
               </span>
             </label>
           </div>
 
-          <div className="mt-6 space-y-3 border-t border-[#ededed]/[0.08] pt-5">
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#ededed]">
+          <div className="mt-6 space-y-3 border-t border-ink-primary/8 pt-5">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-primary">
               <input
                 type="checkbox"
                 checked={audioEnabled}
                 onChange={(e) => setAudioEnabled(e.target.checked)}
-                className="h-4 w-4 rounded border-[#ededed]/35 bg-[#141415] accent-[#eab308]"
+                className="size-4 rounded-sm border-ink-primary/35 bg-surface-canvas accent-accent"
               />
               <span>Audio-Cues aktiv (3-2-1-Go, Moduswechsel)</span>
             </label>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#ededed]">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-primary">
               <input
                 type="checkbox"
                 checked={speechEnabled}
                 onChange={(e) => setSpeechEnabled(e.target.checked)}
-                className="h-4 w-4 rounded border-[#ededed]/35 bg-[#141415] accent-[#eab308]"
+                className="size-4 rounded-sm border-ink-primary/35 bg-surface-canvas accent-accent"
               />
               <span>Sprachausgabe für reaktive Kommandos</span>
             </label>
@@ -682,9 +682,9 @@ export function SettingsView() {
               type="submit"
               data-nav-item="true"
               disabled={!athleteDirty}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#232325] disabled:text-[#a1a1a6]"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:text-ink-secondary"
             >
-              <Save strokeWidth={1.5} className="h-4 w-4" />
+              <Save strokeWidth={1.5} className="size-4" />
               <span>Speichern</span>
             </button>
           </div>
@@ -695,21 +695,21 @@ export function SettingsView() {
       {activeTab === "controls" ? (
         <div role="tabpanel" aria-label="Controller & Gänge" className="space-y-6">
           {/* Editable Virtual Gear Profile */}
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-medium text-[#ededed]">
+                  <h2 className="text-sm font-medium text-ink-primary">
                     Virtuelles Gangprofil
                   </h2>
                   {gearsDirty ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-[#eab308]">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-accent">
                       <StatusDot tone="accent" />
                       <span>Ungespeichert</span>
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-xs text-[#85858b]">
+                <p className="mt-1 text-xs text-ink-muted">
                   {activeGearProfile?.name ?? "Kein Profil"} · Rollgang- und
                   Sprintgang direkt festlegen
                 </p>
@@ -721,14 +721,14 @@ export function SettingsView() {
                     <button
                       type="button"
                       onClick={() => void handleResetGearProfile()}
-                      className="h-7 rounded-[4px] bg-[#c62a2f] px-2.5 font-medium text-white hover:opacity-90"
+                      className="h-7 rounded-sm bg-danger px-2.5 font-medium text-white hover:opacity-90"
                     >
                       Ja
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmResetGears(false)}
-                      className="h-7 rounded-[4px] bg-[#232325] px-2.5 text-[#ededed] hover:bg-[#2c2c2f]"
+                      className="h-7 rounded-sm bg-surface-elevated px-2.5 text-ink-primary hover:bg-[#2c2c2f]"
                     >
                       Nein
                     </button>
@@ -738,10 +738,10 @@ export function SettingsView() {
                     type="button"
                     data-nav-item="true"
                     onClick={() => setConfirmResetGears(true)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
                     title="Auf Standardprofil zurücksetzen"
                   >
-                    <RotateCcw strokeWidth={1.5} className="h-4 w-4" />
+                    <RotateCcw strokeWidth={1.5} className="size-4" />
                     <span>Standard</span>
                   </button>
                 )}
@@ -750,9 +750,9 @@ export function SettingsView() {
                   data-nav-item="true"
                   onClick={handleAddGear}
                   disabled={draftGrades.length >= 24}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/20 disabled:opacity-50"
                 >
-                  <Plus strokeWidth={1.5} className="h-4 w-4" />
+                  <Plus strokeWidth={1.5} className="size-4" />
                   <span>Gang</span>
                 </button>
                 <button
@@ -760,9 +760,9 @@ export function SettingsView() {
                   data-nav-item="true"
                   disabled={!gearsDirty}
                   onClick={() => void handleSaveGearProfile()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#232325] disabled:text-[#a1a1a6]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:text-ink-secondary"
                 >
-                  <Save strokeWidth={1.5} className="h-4 w-4" />
+                  <Save strokeWidth={1.5} className="size-4" />
                   <span>Profil speichern</span>
                 </button>
               </div>
@@ -775,26 +775,26 @@ export function SettingsView() {
                 return (
                   <div
                     key={`gear-${index}`}
-                    className={`rounded-lg border bg-[#141415] p-3 ${
+                    className={`rounded-lg border bg-surface-canvas p-3 ${
                       isSprint
-                        ? "border-[#eab308]/55"
+                        ? "border-accent/55"
                         : isRecovery
-                          ? "border-[#4cc38a]/45"
-                          : "border-[#ededed]/[0.08]"
+                          ? "border-positive/45"
+                          : "border-ink-primary/8"
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-[#a1a1a6]">
+                      <span className="font-mono text-xs text-ink-secondary">
                         G{index + 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleRemoveGear(index)}
                         disabled={draftGrades.length <= 2}
-                        className="flex h-7 w-7 items-center justify-center rounded text-[#85858b] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#f07579] disabled:opacity-30"
+                        className="flex size-7 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 ease-ui hover:bg-surface-elevated hover:text-danger-text disabled:opacity-30"
                         aria-label={`Gang ${index + 1} entfernen`}
                       >
-                        <Trash2 strokeWidth={1.5} className="h-4 w-4" />
+                        <Trash2 strokeWidth={1.5} className="size-4" />
                       </button>
                     </div>
 
@@ -811,9 +811,9 @@ export function SettingsView() {
                           copy[index] = e.target.value;
                           setDraftGrades(copy);
                         }}
-                        className="h-8 w-full rounded-[6px] border border-[#ededed]/35 bg-[#0f0f10] px-1.5 text-center font-mono text-xs font-medium tabular-nums text-[#ededed]"
+                        className="h-8 w-full rounded-md border border-ink-primary/35 bg-surface-sunken px-1.5 text-center font-mono text-xs font-medium tabular-nums text-ink-primary"
                       />
-                      <span className="font-mono text-xs text-[#85858b]">%</span>
+                      <span className="font-mono text-xs text-ink-muted">%</span>
                     </div>
 
                     <div className="mt-2 flex gap-1">
@@ -822,10 +822,10 @@ export function SettingsView() {
                         aria-pressed={isRecovery}
                         aria-label={`Gang ${index + 1} als Rollgang setzen`}
                         onClick={() => setDraftRecoveryIdx(index)}
-                        className={`h-7 flex-1 rounded-[4px] text-xs font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+                        className={`h-7 flex-1 rounded-sm text-xs font-medium transition-[background-color,color] duration-150 ease-ui ${
                           isRecovery
-                            ? "bg-[#4cc38a]/20 text-[#4cc38a]"
-                            : "bg-[#19191b] text-[#a1a1a6] hover:text-[#ededed]"
+                            ? "bg-positive/20 text-positive"
+                            : "bg-surface-card text-ink-secondary hover:text-ink-primary"
                         }`}
                       >
                         Roll
@@ -835,10 +835,10 @@ export function SettingsView() {
                         aria-pressed={isSprint}
                         aria-label={`Gang ${index + 1} als Sprintgang setzen`}
                         onClick={() => setDraftSprintIdx(index)}
-                        className={`h-7 flex-1 rounded-[4px] text-xs font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+                        className={`h-7 flex-1 rounded-sm text-xs font-medium transition-[background-color,color] duration-150 ease-ui ${
                           isSprint
-                            ? "bg-[#eab308]/20 text-[#eab308]"
-                            : "bg-[#19191b] text-[#a1a1a6] hover:text-[#ededed]"
+                            ? "bg-accent/20 text-accent"
+                            : "bg-surface-card text-ink-secondary hover:text-ink-primary"
                         }`}
                       >
                         Sprint
@@ -851,13 +851,13 @@ export function SettingsView() {
           </section>
 
           {/* Editable Controller Mapping + Learn Mode */}
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-medium text-[#ededed]">
+                <h2 className="text-sm font-medium text-ink-primary">
                   Controller-Belegung
                 </h2>
-                <p className="mt-1 text-xs text-[#85858b]">
+                <p className="mt-1 text-xs text-ink-muted">
                   Klicke auf „Lernen“ und drücke eine Taste oder einen Hebel am
                   Zwift Ride
                 </p>
@@ -869,14 +869,14 @@ export function SettingsView() {
                   <button
                     type="button"
                     onClick={() => void handleResetMappings()}
-                    className="h-7 rounded-[4px] bg-[#c62a2f] px-2.5 font-medium text-white hover:opacity-90"
+                    className="h-7 rounded-sm bg-danger px-2.5 font-medium text-white hover:opacity-90"
                   >
                     Ja
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmResetMappings(false)}
-                    className="h-7 rounded-[4px] bg-[#232325] px-2.5 text-[#ededed] hover:bg-[#2c2c2f]"
+                    className="h-7 rounded-sm bg-surface-elevated px-2.5 text-ink-primary hover:bg-[#2c2c2f]"
                   >
                     Nein
                   </button>
@@ -886,16 +886,16 @@ export function SettingsView() {
                   type="button"
                   data-nav-item="true"
                   onClick={() => setConfirmResetMappings(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
                 >
-                  <RotateCcw strokeWidth={1.5} className="h-4 w-4" />
+                  <RotateCcw strokeWidth={1.5} className="size-4" />
                   <span>Standard wiederherstellen</span>
                 </button>
               )}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#ededed]/[0.08] pb-4">
-              <div className="flex rounded-lg border border-[#ededed]/[0.1] bg-[#0f0f10] p-1 text-xs">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 pb-4">
+              <div className="flex rounded-lg border border-ink-primary/10 bg-surface-sunken p-1 text-xs">
                 <button
                   type="button"
                   aria-pressed={mappingTab === "ride"}
@@ -904,10 +904,10 @@ export function SettingsView() {
                     setConfirmResetMappings(false);
                     setMappingTab("ride");
                   }}
-                  className={`rounded-[4px] px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+                  className={`rounded-sm px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
                     mappingTab === "ride"
-                      ? "bg-[#232325] text-[#ededed]"
-                      : "text-[#a1a1a6] hover:text-[#ededed]"
+                      ? "bg-surface-elevated text-ink-primary"
+                      : "text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
                   Während der Fahrt
@@ -920,10 +920,10 @@ export function SettingsView() {
                     setConfirmResetMappings(false);
                     setMappingTab("menu");
                   }}
-                  className={`rounded-[4px] px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+                  className={`rounded-sm px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
                     mappingTab === "menu"
-                      ? "bg-[#232325] text-[#ededed]"
-                      : "text-[#a1a1a6] hover:text-[#ededed]"
+                      ? "bg-surface-elevated text-ink-primary"
+                      : "text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
                   Im Menü
@@ -934,7 +934,7 @@ export function SettingsView() {
                 <span
                   role="status"
                   aria-live="polite"
-                  className="inline-flex items-center gap-1.5 text-xs text-[#4cc38a]"
+                  className="inline-flex items-center gap-1.5 text-xs text-positive"
                 >
                   <StatusDot tone="positive" />
                   <span>{learnMessage}</span>
@@ -946,21 +946,21 @@ export function SettingsView() {
               <div
                 role="status"
                 aria-live="polite"
-                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#eab308]/45 bg-[#221d12] px-4 py-3 text-xs text-[#ededed]"
+                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/45 bg-[#221d12] px-4 py-3 text-xs text-ink-primary"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Radio
                     strokeWidth={1.5}
-                    className="h-4 w-4 shrink-0 text-[#eab308]"
+                    className="size-4 shrink-0 text-accent"
                   />
                   <span>
                     Taste oder Hebel für{" "}
-                    <span className="font-medium text-[#eab308]">
+                    <span className="font-medium text-accent">
                       {ACTION_LABELS[learnTarget.action]}
                     </span>{" "}
                     drücken
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[#a1a1a6]">
+                  <span className="inline-flex items-center gap-1 text-ink-secondary">
                     <Keycap>Esc</Keycap>
                     <span>zum Abbrechen</span>
                   </span>
@@ -968,14 +968,14 @@ export function SettingsView() {
                 <button
                   type="button"
                   onClick={() => deviceManager.cancelLearn()}
-                  className="h-8 rounded-lg border border-[#ededed]/[0.14] bg-[#141415] px-3 text-xs font-medium text-[#ededed] hover:bg-[#232325]"
+                  className="h-8 rounded-lg border border-ink-primary/[0.14] bg-surface-canvas px-3 text-xs font-medium text-ink-primary hover:bg-surface-elevated"
                 >
                   Abbrechen
                 </button>
               </div>
             ) : null}
 
-            <div className="mt-2 divide-y divide-[#ededed]/[0.06]">
+            <div className="mt-2 divide-y divide-ink-primary/6">
               {actionsForTab.map((action) => {
                 const inputIds = mappingsByAction.get(action) ?? [];
                 const isLearningThis =
@@ -990,20 +990,20 @@ export function SettingsView() {
                     key={action}
                     className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
-                    <div className="min-w-44 text-sm text-[#ededed]">
+                    <div className="min-w-44 text-sm text-ink-primary">
                       {ACTION_LABELS[action]}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       {inputIds.length === 0 ? (
-                        <span className="text-xs text-[#85858b]">
+                        <span className="text-xs text-ink-muted">
                           Nicht belegt
                         </span>
                       ) : (
                         inputIds.map((inputId) => (
                           <span
                             key={`${action}-${inputId}`}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#ededed]/[0.14] bg-[#232325] pr-0.5 pl-1.5 font-mono text-xs text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-primary/[0.14] bg-surface-elevated pr-0.5 pl-1.5 font-mono text-xs text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
                           >
                             <Keycap inputId={inputId} />
                             <span>{INPUT_LABELS[inputId]}</span>
@@ -1012,10 +1012,10 @@ export function SettingsView() {
                               onClick={() =>
                                 void handleRemoveInput(action, inputId)
                               }
-                              className="flex h-7 w-7 items-center justify-center rounded text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#19191b] hover:text-[#ededed]"
+                              className="flex size-7 items-center justify-center rounded-sm text-ink-secondary transition-colors duration-150 ease-ui hover:bg-surface-card hover:text-ink-primary"
                               aria-label={`${INPUT_LABELS[inputId]} entfernen`}
                             >
-                              <X strokeWidth={1.5} className="h-3.5 w-3.5" />
+                              <X strokeWidth={1.5} className="size-3.5" />
                             </button>
                           </span>
                         ))
@@ -1029,11 +1029,11 @@ export function SettingsView() {
                             if (val) void handleAddInput(action, val);
                           }}
                           aria-label={`Eingang manuell hinzufügen für ${ACTION_LABELS[action]}`}
-                          className="h-8 appearance-none rounded-lg border border-[#ededed]/35 bg-[#141415] pr-7 pl-2.5 text-xs text-[#ededed]"
+                          className="h-8 appearance-none rounded-lg border border-ink-primary/35 bg-surface-canvas pr-7 pl-2.5 text-xs text-ink-primary"
                         >
                           <option
                             value=""
-                            className="bg-[#19191b] text-[#ededed]"
+                            className="bg-surface-card text-ink-primary"
                           >
                             Hinzufügen
                           </option>
@@ -1041,7 +1041,7 @@ export function SettingsView() {
                             <option
                               key={id}
                               value={id}
-                              className="bg-[#19191b] text-[#ededed]"
+                              className="bg-surface-card text-ink-primary"
                             >
                               {INPUT_LABELS[id]}
                             </option>
@@ -1049,7 +1049,7 @@ export function SettingsView() {
                         </select>
                         <ChevronDown
                           strokeWidth={1.5}
-                          className="pointer-events-none absolute top-1/2 right-2 h-4 w-4 -translate-y-1/2 text-[#a1a1a6]"
+                          className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-ink-secondary"
                         />
                       </div>
 
@@ -1060,10 +1060,10 @@ export function SettingsView() {
                             ? deviceManager.cancelLearn()
                             : deviceManager.startLearn(mappingTab, action)
                         }
-                        className={`h-8 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
+                        className={`h-8 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                           isLearningThis
-                            ? "border-[#eab308]/60 bg-[#eab308]/15 text-[#eab308]"
-                            : "border-[#ededed]/[0.1] bg-[#232325] text-[#ededed] hover:border-[#ededed]/[0.2]"
+                            ? "border-accent/60 bg-accent/15 text-accent"
+                            : "border-ink-primary/10 bg-surface-elevated text-ink-primary hover:border-ink-primary/20"
                         }`}
                       >
                         {isLearningThis ? "Warte" : "Lernen"}
@@ -1081,12 +1081,12 @@ export function SettingsView() {
       {activeTab === "diagnostics" ? (
         <div role="tabpanel" aria-label="Diagnose" className="space-y-6">
           {/* Zwift Ride Live Tester + Raw Telemetry */}
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-medium text-[#ededed]">
+              <h2 className="text-sm font-medium text-ink-primary">
                 Zwift Ride Live-Test &amp; Status
               </h2>
-              <span className="font-mono text-xs tabular-nums text-[#85858b]">
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
                 Handshake: {rideHandshake ? "OK" : "—"} · Idle: {rideIdleCount} ·
                 Hysterese ±{ANALOG_LEVER_HYSTERESIS.ACTIVATE}/±
                 {ANALOG_LEVER_HYSTERESIS.RELEASE}
@@ -1094,17 +1094,17 @@ export function SettingsView() {
             </div>
 
             {ride.status === "connected" ? (
-              <div className="mt-4 rounded-xl border border-[#ededed]/[0.08] bg-[#141415] p-4">
+              <div className="mt-4 rounded-xl border border-ink-primary/8 bg-surface-canvas p-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="grid grid-cols-4 gap-2">
                     {ZWIFT_RIDE_BUTTONS.filter((b) => b.side === "left").map(
                       (btn) => (
                         <div
                           key={btn.id}
-                          className={`rounded-[6px] border py-1.5 text-center font-mono text-xs transition-[background-color,border-color,color] duration-100 ease-(--ease-ui) ${
+                          className={`rounded-md border py-1.5 text-center font-mono text-xs transition-[background-color,border-color,color] duration-100 ease-ui ${
                             pressedSet.has(btn.id)
-                              ? "border-[#eab308]/60 bg-[#eab308]/15 text-[#eab308]"
-                              : "border-[#ededed]/[0.08] bg-[#19191b] text-[#85858b]"
+                              ? "border-accent/60 bg-accent/15 text-accent"
+                              : "border-ink-primary/8 bg-surface-card text-ink-muted"
                           }`}
                         >
                           {INPUT_LABELS[btn.id]}
@@ -1117,10 +1117,10 @@ export function SettingsView() {
                       (btn) => (
                         <div
                           key={btn.id}
-                          className={`rounded-[6px] border py-1.5 text-center font-mono text-xs transition-[background-color,border-color,color] duration-100 ease-(--ease-ui) ${
+                          className={`rounded-md border py-1.5 text-center font-mono text-xs transition-[background-color,border-color,color] duration-100 ease-ui ${
                             pressedSet.has(btn.id)
-                              ? "border-[#eab308]/60 bg-[#eab308]/15 text-[#eab308]"
-                              : "border-[#ededed]/[0.08] bg-[#19191b] text-[#85858b]"
+                              ? "border-accent/60 bg-accent/15 text-accent"
+                              : "border-ink-primary/8 bg-surface-card text-ink-muted"
                           }`}
                         >
                           {INPUT_LABELS[btn.id]}
@@ -1136,7 +1136,7 @@ export function SettingsView() {
                 </div>
               </div>
             ) : (
-              <p className="mt-3 text-xs text-[#85858b]">
+              <p className="mt-3 text-xs text-ink-muted">
                 Verbinde den Zwift Ride Controller im Tab „Geräte“, um Tasten und
                 Hebel live zu prüfen.
               </p>
@@ -1144,27 +1144,27 @@ export function SettingsView() {
           </section>
 
           {/* Collapsible BLE Diagnostic Log */}
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b]">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card">
             <div className="flex items-center justify-between px-6 py-4">
               <button
                 type="button"
                 aria-expanded={logOpen}
                 onClick={() => setLogOpen((v) => !v)}
-                className="flex h-7 items-center gap-2 text-sm font-medium text-[#ededed]"
+                className="flex h-7 items-center gap-2 text-sm font-medium text-ink-primary"
               >
                 {logOpen ? (
                   <ChevronUp
                     strokeWidth={1.5}
-                    className="h-4 w-4 text-[#a1a1a6]"
+                    className="size-4 text-ink-secondary"
                   />
                 ) : (
                   <ChevronDown
                     strokeWidth={1.5}
-                    className="h-4 w-4 text-[#a1a1a6]"
+                    className="size-4 text-ink-secondary"
                   />
                 )}
                 <span>BLE-Diagnose-Log</span>
-                <span className="font-mono text-xs tabular-nums text-[#85858b]">
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
                   {logs.length}
                 </span>
               </button>
@@ -1172,30 +1172,30 @@ export function SettingsView() {
                 <button
                   type="button"
                   onClick={clearLogs}
-                  className="h-7 rounded-[6px] px-2.5 text-xs text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
+                  className="h-7 rounded-md px-2.5 text-xs text-ink-secondary transition-colors duration-150 ease-ui hover:bg-surface-elevated hover:text-ink-primary"
                 >
                   Leeren
                 </button>
               ) : null}
             </div>
             {logOpen ? (
-              <div className="max-h-60 overflow-y-auto border-t border-[#ededed]/[0.08] bg-[#0f0f10] p-4 font-mono text-xs leading-relaxed">
+              <div className="max-h-60 overflow-y-auto border-t border-ink-primary/8 bg-surface-sunken p-4 font-mono text-xs/relaxed">
                 {logs.length === 0 ? (
-                  <div className="text-[#85858b]">Noch keine BLE-Ereignisse</div>
+                  <div className="text-ink-muted">Noch keine BLE-Ereignisse</div>
                 ) : (
                   logs.map((entry) => (
                     <div
                       key={entry.id}
                       className={
                         entry.level === "error"
-                          ? "text-[#f07579]"
+                          ? "text-danger-text"
                           : entry.level === "warn"
-                            ? "text-[#eab308]"
+                            ? "text-accent"
                             : entry.level === "tx"
                               ? "text-[#569cd6]"
                               : entry.level === "rx"
-                                ? "text-[#4cc38a]"
-                                : "text-[#a1a1a6]"
+                                ? "text-positive"
+                                : "text-ink-secondary"
                       }
                     >
                       [{entry.ts}] {entry.message}
@@ -1207,8 +1207,8 @@ export function SettingsView() {
           </section>
 
           {/* System & Persistence */}
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
-            <h2 className="mb-4 text-sm font-medium text-[#ededed]">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
+            <h2 className="mb-4 text-sm font-medium text-ink-primary">
               System &amp; Persistenz
             </h2>
 
@@ -1292,21 +1292,21 @@ function DeviceCard({
           : "Getrennt";
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#141415] p-4">
+    <div className="flex flex-col justify-between rounded-xl border border-ink-primary/8 bg-surface-canvas p-4">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#ededed]">
-            <Icon strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+          <div className="flex items-center gap-2 text-xs font-medium text-ink-primary">
+            <Icon strokeWidth={1.5} className="size-4 text-ink-secondary" />
             <span>{title}</span>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[#a1a1a6]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-ink-secondary">
             <StatusDot tone={tone} />
             <span>{statusText}</span>
           </span>
         </div>
 
         <div
-          className="mt-3 truncate text-sm text-[#ededed]"
+          className="mt-3 truncate text-sm text-ink-primary"
           title={!isConnected ? savedTitle : undefined}
         >
           {isConnected
@@ -1317,17 +1317,17 @@ function DeviceCard({
         </div>
 
         {hintWarning ? (
-          <div className="mt-2 text-xs text-[#eab308]">{hintWarning}</div>
+          <div className="mt-2 text-xs text-accent">{hintWarning}</div>
         ) : null}
 
         {error ? (
-          <div role="alert" className="mt-2 text-xs text-[#f07579]">
+          <div role="alert" className="mt-2 text-xs text-danger-text">
             {error}
           </div>
         ) : null}
 
         {meta.length > 0 ? (
-          <div className="mt-3 space-y-1 font-mono text-xs tabular-nums text-[#85858b]">
+          <div className="mt-3 space-y-1 font-mono text-xs tabular-nums text-ink-muted">
             {meta.map((line) => (
               <div key={line}>{line}</div>
             ))}
@@ -1341,10 +1341,10 @@ function DeviceCard({
           data-nav-item="true"
           onClick={onConnect}
           disabled={isBusy && !onManualDuringAuto}
-          className={`h-8 flex-1 rounded-lg px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-(--ease-ui) active:scale-[0.98] disabled:opacity-50 ${
+          className={`h-8 flex-1 rounded-lg px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-ui active:scale-[0.98] disabled:opacity-50 ${
             isConnected
               ? "border border-[#e5484d]/35 bg-[#e5484d]/10 text-[#f3a3a6] hover:bg-[#e5484d]/20"
-              : "bg-[#ededed] text-[#0f0f10] hover:bg-white"
+              : "bg-ink-primary text-surface-sunken hover:bg-white"
           }`}
         >
           {isConnected ? "Trennen" : isBusy ? "Suche" : "Verbinden"}
@@ -1353,7 +1353,7 @@ function DeviceCard({
           <button
             type="button"
             onClick={onManualDuringAuto}
-            className="h-8 rounded-lg border border-[#ededed]/[0.14] bg-[#232325] px-3 text-xs font-medium text-[#ededed] hover:border-[#ededed]/[0.24]"
+            className="h-8 rounded-lg border border-ink-primary/[0.14] bg-surface-elevated px-3 text-xs font-medium text-ink-primary hover:border-ink-primary/24"
           >
             Manuell
           </button>
@@ -1362,7 +1362,7 @@ function DeviceCard({
           <button
             type="button"
             onClick={onSwitch}
-            className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 text-xs text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+            className="h-8 rounded-lg border border-ink-primary/10 bg-surface-card px-3 text-xs text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
             title="Anderes Gerät manuell auswählen"
           >
             Wechseln
@@ -1379,14 +1379,14 @@ function DeviceCard({
                     setConfirmForget(false);
                     onForget();
                   }}
-                  className="h-6 rounded-[4px] bg-[#c62a2f] px-2 font-medium text-white hover:opacity-90"
+                  className="h-6 rounded-sm bg-danger px-2 font-medium text-white hover:opacity-90"
                 >
                   Ja
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmForget(false)}
-                  className="h-6 rounded-[4px] bg-[#232325] px-2 text-[#ededed] hover:bg-[#2c2c2f]"
+                  className="h-6 rounded-sm bg-surface-elevated px-2 text-ink-primary hover:bg-[#2c2c2f]"
                 >
                   Nein
                 </button>
@@ -1396,7 +1396,7 @@ function DeviceCard({
             <button
               type="button"
               onClick={() => setConfirmForget(true)}
-              className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 text-xs text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+              className="h-8 rounded-lg border border-ink-primary/10 bg-surface-card px-3 text-xs text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
               title="Gespeicherte Geräte-ID vergessen"
             >
               Vergessen
@@ -1417,29 +1417,29 @@ function LeverBar({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between text-xs">
-        <span className="text-[#a1a1a6]">{label}</span>
+        <span className="text-ink-secondary">{label}</span>
         <span
           className={`font-mono font-medium tabular-nums ${
-            active ? "text-[#eab308]" : "text-[#ededed]"
+            active ? "text-accent" : "text-ink-primary"
           }`}
         >
           {clamped > 0 ? `+${clamped}` : clamped}
         </span>
       </div>
-      <div className="relative flex h-2 w-full overflow-hidden rounded-[4px] bg-[#232325]">
+      <div className="relative flex h-2 w-full overflow-hidden rounded-sm bg-surface-elevated">
         <div className="h-full w-1/2 overflow-hidden">
           <div
-            className={`h-full w-full origin-right transition-transform duration-75 ease-(--ease-ui) ${
-              active ? "bg-[#eab308]" : "bg-[#ededed]/60"
+            className={`size-full origin-right transition-transform duration-75 ease-ui ${
+              active ? "bg-accent" : "bg-ink-primary/60"
             }`}
             style={{ transform: `scaleX(${leftScale})` }}
           />
         </div>
-        <div className="w-px shrink-0 bg-[#ededed]/20" />
+        <div className="w-px shrink-0 bg-ink-primary/20" />
         <div className="h-full w-1/2 overflow-hidden">
           <div
-            className={`h-full w-full origin-left transition-transform duration-75 ease-(--ease-ui) ${
-              active ? "bg-[#eab308]" : "bg-[#ededed]/60"
+            className={`size-full origin-left transition-transform duration-75 ease-ui ${
+              active ? "bg-accent" : "bg-ink-primary/60"
             }`}
             style={{ transform: `scaleX(${rightScale})` }}
           />
@@ -1461,11 +1461,11 @@ function StatusItem({
   highlight?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#141415] px-4 py-3">
-      <dt className="text-xs text-[#85858b]">{label}</dt>
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas px-4 py-3">
+      <dt className="text-xs text-ink-muted">{label}</dt>
       <dd
         className={`mt-1 break-all text-xs font-medium ${
-          highlight ? "text-[#4cc38a]" : "text-[#ededed]"
+          highlight ? "text-positive" : "text-ink-primary"
         } ${mono ? "font-mono" : ""}`}
       >
         {value}

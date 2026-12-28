@@ -74,8 +74,8 @@ export function Keycap({
     if (colorBg) {
       return (
         <kbd
-          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-sans text-[11px] leading-none font-bold text-white ring-1 ring-black/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.45)] ${colorBg} ${
-            active ? "outline-2 outline-offset-1 outline-[#eab308]" : ""
+          className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full font-sans text-[11px] leading-none font-bold text-white ring-1 ring-black/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.45)] ${colorBg} ${
+            active ? "outline-2 outline-offset-1 outline-accent" : ""
           } ${className}`}
         >
           {inputId}
@@ -88,11 +88,11 @@ export function Keycap({
       return (
         <kbd
           aria-label={DPAD_ARIA_LABELS[inputId] ?? formatInputKeycap(inputId)}
-          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border bg-[#1e1e21] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.4)] ${
-            active ? "border-[#eab308]/70 text-[#eab308]" : "border-[#ededed]/[0.16]"
+          className={`inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] border bg-[#1e1e21] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.4)] ${
+            active ? "border-accent/70 text-accent" : "border-ink-primary/16"
           } ${className}`}
         >
-          <DpadIcon strokeWidth={2.25} className="h-3.5 w-3.5" aria-hidden="true" />
+          <DpadIcon strokeWidth={2.25} className="size-3.5" aria-hidden="true" />
         </kbd>
       );
     }
@@ -101,8 +101,8 @@ export function Keycap({
       <kbd
         className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[5px] border px-1.5 font-mono text-[11px] leading-none font-medium tabular-nums shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${
           active
-            ? "border-[#eab308]/70 bg-[#1e1e21] text-[#eab308]"
-            : "border-[#ededed]/[0.16] bg-[#1e1e21] text-[#ededed]"
+            ? "border-accent/70 bg-[#1e1e21] text-accent"
+            : "border-ink-primary/16 bg-[#1e1e21] text-ink-primary"
         } ${className}`}
       >
         {children ?? formatInputKeycap(inputId)}
@@ -112,10 +112,10 @@ export function Keycap({
 
   return (
     <kbd
-      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] border px-1.5 font-mono text-[12px] leading-none font-medium tabular-nums ${
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-sm border px-1.5 font-mono text-[12px] leading-none font-medium tabular-nums ${
         active
-          ? "border-[#eab308]/60 bg-[#eab308]/15 text-[#eab308]"
-          : "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+          ? "border-accent/60 bg-accent/15 text-accent"
+          : "border-ink-primary/[0.14] bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
       } ${className}`}
     >
       {children}
@@ -155,8 +155,8 @@ export function getKeycapLabel(
 export type StatusTone = "positive" | "accent" | "negative" | "neutral" | "info";
 
 const STATUS_DOT_COLORS: Record<StatusTone, string> = {
-  positive: "bg-[#4cc38a]",
-  accent: "bg-[#eab308]",
+  positive: "bg-positive",
+  accent: "bg-accent",
   negative: "bg-[#e5484d]",
   neutral: "bg-[#6e6e77]",
   info: "bg-[#569cd6]",
@@ -170,7 +170,7 @@ interface StatusDotProps {
 export function StatusDot({ tone, className = "" }: StatusDotProps) {
   return (
     <span
-      className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_COLORS[tone]} ${className}`}
+      className={`size-1.5 shrink-0 rounded-full ${STATUS_DOT_COLORS[tone]} ${className}`}
       aria-hidden="true"
     />
   );

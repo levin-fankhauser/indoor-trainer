@@ -899,10 +899,10 @@ export function App() {
   );
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#141415] text-[#ededed]">
+    <div className="flex h-screen w-screen overflow-hidden bg-surface-canvas text-ink-primary">
       {!hideCockpitChrome ? (
-        <aside className="flex w-52 shrink-0 flex-col border-r border-[#ededed]/[0.08] bg-[#0f0f10] lg:w-60">
-          <div className="flex h-14 items-center gap-2.5 border-b border-[#ededed]/[0.08] px-4">
+        <aside className="flex w-52 shrink-0 flex-col border-r border-ink-primary/8 bg-surface-sunken lg:w-60">
+          <div className="flex h-14 items-center gap-2.5 border-b border-ink-primary/8 px-4">
             <svg
               width="18"
               height="18"
@@ -920,13 +920,13 @@ export function App() {
               />
               <circle cx="9" cy="9" r="2.25" fill="#eab308" />
             </svg>
-            <span className="truncate text-[16px] leading-none font-medium text-[#ededed]">
+            <span className="truncate text-[16px] leading-none font-medium text-ink-primary">
               Radball Trainer
             </span>
           </div>
 
           <nav className="flex-1 p-3" aria-label="Hauptnavigation">
-            <div className="px-3 pt-3 pb-2 text-xs text-[#85858b]">
+            <div className="px-3 pt-3 pb-2 text-xs text-ink-muted">
               Navigation
             </div>
             <div className="space-y-1">
@@ -947,18 +947,18 @@ export function App() {
                       setActiveView(id);
                       setNavZone("content");
                     }}
-                    className={`relative flex h-9 w-full items-center gap-2.5 rounded-lg border px-3 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
+                    className={`relative flex h-9 w-full items-center gap-2.5 rounded-lg border px-3 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                       isSidebarFocused
-                        ? "border-[#eab308]/60 bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        ? "border-accent/60 bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                         : isActive
-                          ? "border-[#ededed]/[0.08] bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                          : "border-transparent text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]"
+                          ? "border-ink-primary/8 bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                          : "border-transparent text-ink-secondary hover:bg-surface-card hover:text-ink-primary"
                     }`}
                   >
                     <Icon
                       strokeWidth={1.5}
-                      className={`h-4 w-4 shrink-0 ${
-                        isActive ? "text-[#eab308]" : "text-[#85858b]"
+                      className={`size-4 shrink-0 ${
+                        isActive ? "text-accent" : "text-ink-muted"
                       }`}
                     />
                     <span className="truncate">{label}</span>
@@ -968,26 +968,26 @@ export function App() {
             </div>
           </nav>
 
-          <div className="space-y-2 border-t border-[#ededed]/[0.08] p-4 text-xs text-[#85858b]">
+          <div className="space-y-2 border-t border-ink-primary/8 p-4 text-xs text-ink-muted">
             <div className="flex items-center justify-between">
               <span>Aktive FTP</span>
-              <span className="font-mono font-medium tabular-nums text-[#ededed]">
+              <span className="font-mono font-medium tabular-nums text-ink-primary">
                 {settings ? `${settings.ftpWatts} W` : "—"}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span>Pre-Switch</span>
-              <span className="font-mono tabular-nums text-[#a1a1a6]">
+              <span className="font-mono tabular-nums text-ink-secondary">
                 {settings ? `${settings.preSwitchSec.toFixed(1)} s` : "—"}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-[#ededed]/[0.08] pt-3 text-xs text-[#85858b]">
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-ink-primary/8 pt-3 text-xs text-ink-muted">
               {navZone === "sidebar" ? (
                 <>
                   <Keycap inputId={menuUpInput} />
                   <Keycap inputId={menuDownInput} />
                   <span>wählen</span>
-                  <span className="text-[#ededed]/20">·</span>
+                  <span className="text-ink-primary/20">·</span>
                   <Keycap inputId={menuSelectInput} />
                   <span>öffnen</span>
                 </>
@@ -1004,9 +1004,9 @@ export function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!hideCockpitChrome ? (
-          <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#ededed]/[0.08] bg-[#141415] px-6">
+          <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-ink-primary/8 bg-surface-canvas px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="shrink-0 text-sm font-medium text-[#a1a1a6]">
+              <span className="shrink-0 text-sm font-medium text-ink-secondary">
                 {NAV_ITEMS.find((item) => item.id === activeView)?.label}
               </span>
               <ActionFeedbackPill />
@@ -1024,10 +1024,10 @@ export function App() {
             <div className="flex min-w-0 items-center gap-2">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="h-4 w-4 shrink-0 text-[#f07579]"
+                className="size-4 shrink-0 text-danger-text"
               />
               <span className="min-w-0 truncate">
-                <span className="font-medium text-[#ededed]">
+                <span className="font-medium text-ink-primary">
                   {activeBleError.label}:
                 </span>{" "}
                 {activeBleError.slot.error}
@@ -1037,14 +1037,14 @@ export function App() {
               <button
                 type="button"
                 onClick={activeBleError.retry}
-                className="h-7 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color] duration-150 hover:bg-white"
+                className="h-7 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color] duration-150 hover:bg-white"
               >
                 Erneut versuchen
               </button>
               <button
                 type="button"
                 onClick={activeBleError.manual}
-                className="h-7 rounded-lg border border-[#ededed]/[0.14] bg-[#232325] px-3 text-xs font-medium text-[#ededed] hover:border-[#ededed]/[0.24]"
+                className="h-7 rounded-lg border border-ink-primary/[0.14] bg-surface-elevated px-3 text-xs font-medium text-ink-primary hover:border-ink-primary/24"
               >
                 Manuell wählen
               </button>
@@ -1057,9 +1057,9 @@ export function App() {
                   }))
                 }
                 aria-label="Fehlermeldung schliessen"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[#f3a3a6] hover:bg-[#e5484d]/20 hover:text-[#ededed]"
+                className="flex size-7 items-center justify-center rounded-lg text-[#f3a3a6] hover:bg-[#e5484d]/20 hover:text-ink-primary"
               >
-                <X strokeWidth={1.5} className="h-4 w-4" />
+                <X strokeWidth={1.5} className="size-4" />
               </button>
             </div>
           </div>
@@ -1069,12 +1069,12 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ededed]/[0.08] bg-[#19191b] px-6 py-3 text-xs text-[#ededed]"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary"
           >
             <div className="flex items-center gap-2">
               <BluetoothSearching
                 strokeWidth={1.5}
-                className="h-4 w-4 shrink-0 text-[#a1a1a6]"
+                className="size-4 shrink-0 text-ink-secondary"
               />
               <span>{picker.hint}</span>
             </div>
@@ -1082,14 +1082,14 @@ export function App() {
               <button
                 type="button"
                 onClick={() => deviceManager.revealPicker()}
-                className="h-8 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
+                className="h-8 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
               >
                 Manuell wählen
               </button>
               <button
                 type="button"
                 onClick={() => deviceManager.cancelPicker()}
-                className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.18]"
+                className="h-8 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/18"
               >
                 Abbrechen
               </button>
@@ -1101,12 +1101,12 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ededed]/[0.08] bg-[#19191b] px-6 py-3 text-xs text-[#ededed]"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary"
           >
             <div className="flex items-center gap-2">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="h-4 w-4 shrink-0 text-[#eab308]"
+                className="size-4 shrink-0 text-accent"
               />
               <span>
                 {slaveBanner.switchCandidateId
@@ -1118,7 +1118,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => deviceManager.switchRideToMaster()}
-                className="h-8 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
+                className="h-8 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
               >
                 Auf Links (Master) wechseln
               </button>
@@ -1134,7 +1134,7 @@ export function App() {
             <div className="flex items-center gap-2">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="h-4 w-4 shrink-0 text-[#f07579]"
+                className="size-4 shrink-0 text-danger-text"
               />
               <span>
                 Smart-Trainer getrennt — Workout wurde automatisch pausiert
@@ -1143,7 +1143,7 @@ export function App() {
             <button
               type="button"
               onClick={() => deviceManager.connectTrainer()}
-              className="h-8 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
+              className="h-8 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
             >
               Neu verbinden
             </button>
@@ -1165,7 +1165,7 @@ export function App() {
           ) : null}
 
           {loading ? (
-            <div className="flex h-full items-center justify-center text-sm text-[#a1a1a6]">
+            <div className="flex h-full items-center justify-center text-sm text-ink-secondary">
               Initialisiere lokale Datenbank
             </div>
           ) : activeView === "hud" ? (
@@ -1192,7 +1192,7 @@ export function App() {
         closeOnEscape={!trainerNeedsReconnect || confirmDiscard}
       >
         <div
-          className="rounded-2xl border border-[#ededed]/[0.12] bg-[#19191b] p-6"
+          className="rounded-2xl border border-ink-primary/12 bg-surface-card p-6"
           onKeyDown={(e) => {
             const items = pauseMenuItems;
             if (items.length === 0) return;
@@ -1215,7 +1215,7 @@ export function App() {
         >
           <h2
             id="pause-modal-title"
-            className="text-lg font-medium text-[#ededed]"
+            className="text-lg font-medium text-ink-primary"
           >
             {confirmDiscard
               ? "Training wirklich verwerfen?"
@@ -1227,7 +1227,7 @@ export function App() {
           </h2>
 
           {confirmDiscard ? (
-            <p className="mt-2 text-xs leading-relaxed text-[#a1a1a6]">
+            <p className="mt-2 text-xs/relaxed text-ink-secondary">
               Alle aufgezeichneten Daten dieser Einheit werden unwiderruflich
               gelöscht.
             </p>
@@ -1238,7 +1238,7 @@ export function App() {
             >
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#f07579]"
+                className="mt-0.5 size-4 shrink-0 text-danger-text"
               />
               <span>
                 Die Bluetooth-Verbindung zum Smart-Trainer wurde unterbrochen.
@@ -1247,14 +1247,14 @@ export function App() {
               </span>
             </div>
           ) : (
-            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-[#85858b]">
+            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
               <Keycap inputId={menuUpInput} />
               <Keycap inputId={menuDownInput} />
               <span>wählen</span>
-              <span className="text-[#ededed]/20">·</span>
+              <span className="text-ink-primary/20">·</span>
               <Keycap inputId={menuSelectInput} />
               <span>ok</span>
-              <span className="text-[#ededed]/20">·</span>
+              <span className="text-ink-primary/20">·</span>
               <Keycap inputId={menuBackInput} />
               <span>zurück</span>
             </p>
@@ -1274,23 +1274,23 @@ export function App() {
                   onMouseEnter={() => {
                     if (!item.disabled) setPauseMenuIndex(idx);
                   }}
-                  className={`flex h-11 w-full items-center gap-3 rounded-lg border px-4 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={`flex h-11 w-full items-center gap-3 rounded-lg border px-4 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-ui disabled:cursor-not-allowed disabled:opacity-45 ${
                     isConfirmDanger
                       ? focused
-                        ? "border-[#c62a2f] bg-[#c62a2f] text-white"
-                        : "border-[#c62a2f]/70 bg-[#c62a2f]/85 text-white hover:bg-[#c62a2f]"
+                        ? "border-danger bg-danger text-white"
+                        : "border-danger/70 bg-danger/85 text-white hover:bg-danger"
                       : item.primary
-                        ? "border-[#ededed] bg-[#ededed] text-[#0f0f10] hover:bg-white"
+                        ? "border-ink-primary bg-ink-primary text-surface-sunken hover:bg-white"
                         : focused
                           ? item.danger
                             ? "border-[#e5484d]/60 bg-[#e5484d]/[0.14] text-[#f3a3a6]"
-                            : "border-[#eab308]/60 bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            : "border-accent/60 bg-surface-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                           : item.danger
-                            ? "border-[#ededed]/[0.1] bg-[#141415] text-[#f3a3a6] hover:border-[#e5484d]/45"
-                            : "border-[#ededed]/[0.1] bg-[#141415] text-[#a1a1a6] hover:border-[#ededed]/[0.18] hover:text-[#ededed]"
+                            ? "border-ink-primary/10 bg-surface-canvas text-[#f3a3a6] hover:border-[#e5484d]/45"
+                            : "border-ink-primary/10 bg-surface-canvas text-ink-secondary hover:border-ink-primary/18 hover:text-ink-primary"
                   }`}
                 >
-                  <Icon strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                  <Icon strokeWidth={1.5} className="size-4 shrink-0" />
                   <span>{item.label}</span>
                 </button>
               );

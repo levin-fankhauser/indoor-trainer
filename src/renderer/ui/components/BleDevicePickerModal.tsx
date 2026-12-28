@@ -62,40 +62,40 @@ export function BleDevicePickerModal() {
       maxWidthClass="max-w-lg"
       zIndexClass="z-50"
     >
-      <div className="w-full rounded-2xl border border-[#ededed]/[0.12] bg-[#19191b]">
-        <div className="flex items-start justify-between gap-4 border-b border-[#ededed]/[0.08] px-6 py-4">
+      <div className="w-full rounded-2xl border border-ink-primary/12 bg-surface-card">
+        <div className="flex items-start justify-between gap-4 border-b border-ink-primary/8 px-6 py-4">
           <div className="flex items-start gap-3">
             <BluetoothSearching
               strokeWidth={1.5}
-              className="mt-1 h-4 w-4 shrink-0 text-[#a1a1a6]"
+              className="mt-1 size-4 shrink-0 text-ink-secondary"
             />
             <div>
               <h2
                 id="ble-picker-title"
-                className="text-base font-medium text-[#ededed]"
+                className="text-base font-medium text-ink-primary"
               >
                 {picker.title}
               </h2>
-              <p className="mt-0.5 text-xs text-[#a1a1a6]">{picker.hint}</p>
+              <p className="mt-0.5 text-xs text-ink-secondary">{picker.hint}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => deviceManager.cancelPicker()}
-            className="rounded-lg p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
+            className="rounded-lg p-1.5 text-ink-secondary transition-colors duration-150 ease-ui hover:bg-surface-elevated hover:text-ink-primary"
             aria-label="Auswahl abbrechen"
           >
-            <X strokeWidth={1.5} className="h-4 w-4" />
+            <X strokeWidth={1.5} className="size-4" />
           </button>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-3">
           {sortedDevices.length === 0 ? (
-            <div className="space-y-2 rounded-xl border border-dashed border-[#ededed]/[0.14] px-4 py-10 text-center">
-              <div className="text-sm font-medium text-[#ededed]">
+            <div className="space-y-2 rounded-xl border border-dashed border-ink-primary/[0.14] px-4 py-10 text-center">
+              <div className="text-sm font-medium text-ink-primary">
                 Suche nach Bluetooth-LE-Geräten in der Nähe
               </div>
-              <div className="text-xs text-[#a1a1a6]">
+              <div className="text-xs text-ink-secondary">
                 Trainer kurz antreten oder Z-Taste am Zwift Ride drücken, damit
                 das Gerät sichtbar wird.
               </div>
@@ -110,22 +110,22 @@ export function BleDevicePickerModal() {
                     <button
                       type="button"
                       onClick={() => deviceManager.selectPickerDevice(dev.deviceId)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-[background-color,border-color] duration-150 ease-ui ${
                         isPriority
-                          ? "border-[#eab308]/35 bg-[#232325] hover:border-[#eab308]/60"
-                          : "border-[#ededed]/[0.08] bg-[#141415] hover:border-[#ededed]/[0.16] hover:bg-[#232325]"
+                          ? "border-accent/35 bg-surface-elevated hover:border-accent/60"
+                          : "border-ink-primary/8 bg-surface-canvas hover:border-ink-primary/16 hover:bg-surface-elevated"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-[#ededed]">
+                        <div className="truncate text-sm font-medium text-ink-primary">
                           {dev.deviceName?.trim() || "Unbekanntes Gerät"}
                         </div>
-                        <div className="mt-0.5 truncate font-mono text-xs text-[#85858b]">
+                        <div className="mt-0.5 truncate font-mono text-xs text-ink-muted">
                           {dev.deviceId}
                         </div>
                       </div>
                       {badge ? (
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[#a1a1a6]">
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-ink-secondary">
                           <StatusDot tone={badge.tone} />
                           <span>{badge.label}</span>
                         </span>
@@ -138,14 +138,14 @@ export function BleDevicePickerModal() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#ededed]/[0.08] px-6 py-3">
-          <span className="text-xs text-[#85858b]">
+        <div className="flex items-center justify-between border-t border-ink-primary/8 px-6 py-3">
+          <span className="text-xs text-ink-muted">
             Nicht in den macOS-Systemeinstellungen koppeln
           </span>
           <button
             type="button"
             onClick={() => deviceManager.cancelPicker()}
-            className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#ededed] transition-[border-color,background-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:bg-[#232325]"
+            className="h-8 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-xs font-medium text-ink-primary transition-[border-color,background-color] duration-150 ease-ui hover:border-ink-primary/20 hover:bg-surface-elevated"
           >
             Abbrechen
           </button>

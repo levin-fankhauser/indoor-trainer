@@ -117,7 +117,7 @@ export function SessionTelemetryChart({
 
   if (points.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-[#ededed]/[0.1] bg-[#0f0f10] text-xs text-[#85858b]">
+      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-ink-primary/10 bg-surface-sunken text-xs text-ink-muted">
         Für diese Einheit wurden keine 1-Hz-Samples gespeichert
       </div>
     );
@@ -226,8 +226,8 @@ export function SessionTelemetryChart({
       {/* Quiet series toggles */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[#ededed]/[0.14] bg-[#232325] px-2.5 font-medium text-[#ededed]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#eab308]" />
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-ink-primary/[0.14] bg-surface-elevated px-2.5 font-medium text-ink-primary">
+            <span className="size-1.5 rounded-full bg-accent" />
             Leistung (W)
           </span>
           {hasTarget ? (
@@ -235,10 +235,10 @@ export function SessionTelemetryChart({
               type="button"
               aria-pressed={showTarget}
               onClick={() => setShowTarget((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                 showTarget
-                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
-                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
+                  ? "border-ink-primary/[0.14] bg-surface-elevated text-ink-primary"
+                  : "border-transparent bg-transparent text-ink-muted hover:text-ink-secondary"
               }`}
             >
               <span className="inline-block h-0.5 w-3 border-t border-dashed border-[#569cd6]" />
@@ -250,13 +250,13 @@ export function SessionTelemetryChart({
               type="button"
               aria-pressed={showHr}
               onClick={() => setShowHr((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                 showHr
-                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
-                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
+                  ? "border-ink-primary/[0.14] bg-surface-elevated text-ink-primary"
+                  : "border-transparent bg-transparent text-ink-muted hover:text-ink-secondary"
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#e55b66]" />
+              <span className="size-1.5 rounded-full bg-[#e55b66]" />
               Herzfrequenz
             </button>
           ) : null}
@@ -265,13 +265,13 @@ export function SessionTelemetryChart({
               type="button"
               aria-pressed={showCadence}
               onClick={() => setShowCadence((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                 showCadence
-                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
-                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
+                  ? "border-ink-primary/[0.14] bg-surface-elevated text-ink-primary"
+                  : "border-transparent bg-transparent text-ink-muted hover:text-ink-secondary"
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#64b5c6]" />
+              <span className="size-1.5 rounded-full bg-[#64b5c6]" />
               RPM
             </button>
           ) : null}
@@ -280,25 +280,25 @@ export function SessionTelemetryChart({
               type="button"
               aria-pressed={showTorque}
               onClick={() => setShowTorque((v) => !v)}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-(--ease-ui) ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 font-medium transition-[background-color,border-color,color] duration-150 ease-ui ${
                 showTorque
-                  ? "border-[#ededed]/[0.14] bg-[#232325] text-[#ededed]"
-                  : "border-transparent bg-transparent text-[#85858b] hover:text-[#a1a1a6]"
+                  ? "border-ink-primary/[0.14] bg-surface-elevated text-ink-primary"
+                  : "border-transparent bg-transparent text-ink-muted hover:text-ink-secondary"
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#e87d3e]" />
+              <span className="size-1.5 rounded-full bg-[#e87d3e]" />
               Drehmoment (Nm)
             </button>
           ) : null}
         </div>
         {samples.length > MAX_POINTS ? (
-          <span className="font-mono text-xs tabular-nums text-[#85858b]">
+          <span className="font-mono text-xs tabular-nums text-ink-muted">
             {samples.length} Samples (Peaks erhalten)
           </span>
         ) : null}
       </div>
 
-      <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] p-3">
+      <div className="rounded-xl border border-ink-primary/8 bg-surface-sunken p-3">
         <svg
           viewBox={`0 0 ${viewW} ${height}`}
           className="h-auto w-full cursor-crosshair select-none"
@@ -340,7 +340,7 @@ export function SessionTelemetryChart({
                   x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  className="fill-[#85858b] font-mono text-[12px] tabular-nums"
+                  className="fill-ink-muted font-mono text-[12px] tabular-nums"
                 >
                   {t}
                 </text>
@@ -393,7 +393,7 @@ export function SessionTelemetryChart({
                 <text
                   x={x + 3}
                   y={padT + 10}
-                  className="fill-[#4cc38a] font-mono text-[12px]"
+                  className="fill-positive font-mono text-[12px]"
                 >
                   L{lap.index}
                 </text>
@@ -451,7 +451,7 @@ export function SessionTelemetryChart({
               x={xForSec(t)}
               y={padT + chartH + 18}
               textAnchor="middle"
-              className="fill-[#85858b] font-mono text-[12px] tabular-nums"
+              className="fill-ink-muted font-mono text-[12px] tabular-nums"
             >
               {formatDuration(t)}
             </text>
@@ -470,13 +470,13 @@ export function SessionTelemetryChart({
           ) : null}
         </svg>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#ededed]/[0.08] px-1 pt-3 text-xs">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/8 px-1 pt-3 text-xs">
           {activePoint ? (
             <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
-              <span className="text-[#ededed]">
+              <span className="text-ink-primary">
                 {formatDuration(activePoint.elapsedSec)}
               </span>
-              <span className="font-medium text-[#eab308]">
+              <span className="font-medium text-accent">
                 {Math.round(activePoint.powerW)} W
               </span>
               {activePoint.targetPowerW !== null ? (
@@ -499,12 +499,12 @@ export function SessionTelemetryChart({
                   {activePoint.torqueNm.toFixed(1)} Nm
                 </span>
               ) : null}
-              <span className="text-[#85858b]">
+              <span className="text-ink-muted">
                 {activePoint.mode === "erg" ? "ERG" : "Slope"}
               </span>
             </div>
           ) : (
-            <span className="text-[#85858b]">
+            <span className="text-ink-muted">
               Verlauf fokussieren für Einzelwerte
               {sprints.length > 0 ? " · Rot = Sprints" : ""}
               {laps.length > 0 ? " · Grün = Manuelle Runden" : ""}

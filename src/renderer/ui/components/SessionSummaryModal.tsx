@@ -91,24 +91,24 @@ export function SessionSummaryModal() {
       maxWidthClass="max-w-2xl"
       zIndexClass="z-50"
     >
-      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-[#ededed]/[0.12] bg-[#19191b]">
-        <div className="flex items-start justify-between border-b border-[#ededed]/[0.08] px-6 py-4">
+      <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-ink-primary/12 bg-surface-card">
+        <div className="flex items-start justify-between border-b border-ink-primary/8 px-6 py-4">
           <div>
             <h2
               id="session-summary-title"
-              className="text-lg font-medium text-[#ededed]"
+              className="text-lg font-medium text-ink-primary"
             >
               Einheit abgeschlossen
             </h2>
-            <p className="mt-0.5 text-xs text-[#a1a1a6]">{title}</p>
+            <p className="mt-0.5 text-xs text-ink-secondary">{title}</p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-[#a1a1a6] transition-colors duration-150 ease-(--ease-ui) hover:bg-[#232325] hover:text-[#ededed]"
+            className="rounded-lg p-1.5 text-ink-secondary transition-colors duration-150 ease-ui hover:bg-surface-elevated hover:text-ink-primary"
             aria-label="Schliessen"
           >
-            <X strokeWidth={1.5} className="h-4 w-4" />
+            <X strokeWidth={1.5} className="size-4" />
           </button>
         </div>
 
@@ -130,7 +130,7 @@ export function SessionSummaryModal() {
                   ? `${Math.round(result.maxPower1s)} W`
                   : "—"
               }
-              accent="text-[#eab308]"
+              accent="text-accent"
             />
             <KpiTile
               label="Peak 5 s"
@@ -178,7 +178,7 @@ export function SessionSummaryModal() {
           </div>
 
           {ftpTestType && !ftpEstimate ? (
-            <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#141415] px-4 py-3 text-xs text-[#a1a1a6]">
+            <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas px-4 py-3 text-xs text-ink-secondary">
               Kein FTP-Wert berechnet:{" "}
               {ftpTestType === "ramp"
                 ? "Es wurde keine vollständige 60-s-Stufe (bzw. ≥ 30 s in der ersten Stufe) aufgezeichnet"
@@ -187,46 +187,46 @@ export function SessionSummaryModal() {
           ) : null}
 
           {ftpEstimate ? (
-            <section className="rounded-xl border border-[#eab308]/35 bg-[#141415] p-4">
+            <section className="rounded-xl border border-accent/35 bg-surface-canvas p-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="text-xs font-medium text-[#eab308]">
+                  <div className="text-xs font-medium text-accent">
                     FTP-Testergebnis
                   </div>
                   <div className="mt-1.5 flex items-baseline gap-3">
-                    <span className="font-mono text-3xl leading-none font-medium tabular-nums text-[#ededed]">
+                    <span className="font-mono text-3xl leading-none font-medium tabular-nums text-ink-primary">
                       {ftpEstimate.watts} W
                     </span>
                     <span
                       className={`font-mono text-xs font-medium tabular-nums ${
                         ftpDelta > 0
-                          ? "text-[#4cc38a]"
+                          ? "text-positive"
                           : ftpDelta < 0
-                            ? "text-[#f07579]"
-                            : "text-[#a1a1a6]"
+                            ? "text-danger-text"
+                            : "text-ink-secondary"
                       }`}
                     >
                       {ftpDelta > 0 ? "+" : ""}
                       {ftpDelta} W vs. {oldFtpWatts} W
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs text-[#a1a1a6]">
+                  <p className="mt-1.5 text-xs text-ink-secondary">
                     {ftpEstimate.detail}
                   </p>
                 </div>
 
                 {ftpApplied ? (
-                  <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#4cc38a]/30 bg-[#4cc38a]/10 px-3 text-xs font-medium text-[#4cc38a]">
-                    <CheckCircle2 strokeWidth={1.5} className="h-4 w-4" />
+                  <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-positive/30 bg-positive/10 px-3 text-xs font-medium text-positive">
+                    <CheckCircle2 strokeWidth={1.5} className="size-4" />
                     <span>Neue FTP übernommen</span>
                   </div>
                 ) : ftpDeclined ? (
-                  <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#ededed]/[0.12] bg-[#19191b] px-3 text-xs text-[#a1a1a6]">
+                  <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink-primary/12 bg-surface-card px-3 text-xs text-ink-secondary">
                     <span>Alte FTP ({oldFtpWatts} W) beibehalten</span>
                     <button
                       type="button"
                       onClick={() => setFtpDeclined(false)}
-                      className="font-medium text-[#ededed] hover:underline"
+                      className="font-medium text-ink-primary hover:underline"
                     >
                       Ändern
                     </button>
@@ -237,14 +237,14 @@ export function SessionSummaryModal() {
                       type="button"
                       disabled={applying}
                       onClick={() => void handleApplyFtp()}
-                      className="h-9 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98] disabled:opacity-50"
+                      className="h-9 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:opacity-50"
                     >
                       {applying ? "Speichert" : "Neue FTP übernehmen"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setFtpDeclined(true)}
-                      className="h-9 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-4 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+                      className="h-9 rounded-lg border border-ink-primary/10 bg-surface-card px-4 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
                     >
                       Alte FTP behalten
                     </button>
@@ -252,9 +252,9 @@ export function SessionSummaryModal() {
                 )}
               </div>
 
-              <div className="mt-4 overflow-x-auto rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10]">
+              <div className="mt-4 overflow-x-auto rounded-lg border border-ink-primary/8 bg-surface-sunken">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#ededed]/[0.08] text-xs text-[#85858b]">
+                  <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                     <tr>
                       <th className="px-3 py-2 font-normal">Zone</th>
                       <th className="px-3 py-2 font-normal">Bereich</th>
@@ -262,23 +262,23 @@ export function SessionSummaryModal() {
                       <th className="px-3 py-2 text-right font-normal">Watt</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ededed]/[0.06]">
+                  <tbody className="divide-y divide-ink-primary/6">
                     {zones.map((z) => (
                       <tr key={z.zone}>
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex rounded-[4px] border px-1.5 py-0.5 font-mono text-xs font-medium ${z.colorClass}`}
+                            className={`inline-flex rounded-sm border px-1.5 py-0.5 font-mono text-xs font-medium ${z.colorClass}`}
                           >
                             {z.shortLabel}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-[#a1a1a6]">{z.name}</td>
-                        <td className="px-3 py-2 font-mono tabular-nums text-[#85858b]">
+                        <td className="px-3 py-2 text-ink-secondary">{z.name}</td>
+                        <td className="px-3 py-2 font-mono tabular-nums text-ink-muted">
                           {z.maxPct === null
                             ? `> ${z.minPct - 1} %`
                             : `${z.minPct}–${z.maxPct} %`}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-[#ededed]">
+                        <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-ink-primary">
                           {z.maxWatts === null
                             ? `> ${z.minWatts} W`
                             : `${z.minWatts}–${z.maxWatts} W`}
@@ -292,18 +292,18 @@ export function SessionSummaryModal() {
           ) : null}
 
           {sprints.length > 0 ? (
-            <section className="rounded-xl border border-[#ededed]/[0.08] bg-[#141415] p-4">
+            <section className="rounded-xl border border-ink-primary/8 bg-surface-canvas p-4">
               <div className="mb-3 flex items-baseline gap-2">
-                <span className="text-xs font-medium text-[#ededed]">
+                <span className="text-xs font-medium text-ink-primary">
                   Sprints &amp; Kommandos
                 </span>
-                <span className="font-mono text-xs tabular-nums text-[#85858b]">
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
                   {sprints.length}
                 </span>
               </div>
               <div className="max-h-40 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#ededed]/[0.08] text-xs text-[#85858b]">
+                  <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                     <tr>
                       <th className="py-2 pr-3 font-normal">#</th>
                       <th className="py-2 pr-3 font-normal">Bezeichnung</th>
@@ -314,22 +314,22 @@ export function SessionSummaryModal() {
                       <th className="py-2 text-right font-normal">Dauer</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ededed]/[0.06]">
+                  <tbody className="divide-y divide-ink-primary/6">
                     {sprints.map((s) => (
                       <tr key={s.index}>
-                        <td className="py-2 pr-3 font-mono tabular-nums text-[#85858b]">
+                        <td className="py-2 pr-3 font-mono tabular-nums text-ink-muted">
                           {s.index}
                         </td>
-                        <td className="py-2 pr-3 text-[#ededed]">
+                        <td className="py-2 pr-3 text-ink-primary">
                           {s.label ?? `Sprint ${s.index}`}
                         </td>
-                        <td className="py-2 pr-3 text-right font-mono font-medium tabular-nums text-[#eab308]">
+                        <td className="py-2 pr-3 text-right font-mono font-medium tabular-nums text-accent">
                           {s.peakWatts} W
                         </td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                        <td className="py-2 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                           {s.timeToPeakSec !== null ? `${s.timeToPeakSec} s` : "—"}
                         </td>
-                        <td className="py-2 text-right font-mono tabular-nums text-[#85858b]">
+                        <td className="py-2 text-right font-mono tabular-nums text-ink-muted">
                           {s.durationSec} s
                         </td>
                       </tr>
@@ -341,7 +341,7 @@ export function SessionSummaryModal() {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ededed]/[0.08] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/8 px-6 py-4">
           <div className="min-w-0 flex-1 text-xs">
             {exportMessage ? (
               <span
@@ -349,8 +349,8 @@ export function SessionSummaryModal() {
                 aria-live="polite"
                 className={
                   exportMessage.type === "ok"
-                    ? "text-[#4cc38a]"
-                    : "text-[#f07579]"
+                    ? "text-positive"
+                    : "text-danger-text"
                 }
               >
                 {exportMessage.text}
@@ -362,23 +362,23 @@ export function SessionSummaryModal() {
               type="button"
               disabled={exportingFit}
               onClick={() => void handleExportFit()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/20 disabled:opacity-50"
             >
-              <Download strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+              <Download strokeWidth={1.5} className="size-4 text-ink-secondary" />
               <span>{exportingFit ? "Exportiert" : ".fit exportieren"}</span>
             </button>
             <button
               type="button"
               onClick={handleOpenHistory}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
             >
-              <History strokeWidth={1.5} className="h-4 w-4" />
+              <History strokeWidth={1.5} className="size-4" />
               <span>Zur Historie</span>
             </button>
             <button
               type="button"
               onClick={handleClose}
-              className="h-9 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
+              className="h-9 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
             >
               Schliessen
             </button>
@@ -392,15 +392,15 @@ export function SessionSummaryModal() {
 function KpiTile({
   label,
   value,
-  accent = "text-[#ededed]",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#141415] p-3">
-      <div className="text-xs text-[#85858b]">{label}</div>
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-canvas p-3">
+      <div className="text-xs text-ink-muted">{label}</div>
       <div
         className={`mt-1.5 font-mono text-lg leading-none font-medium tabular-nums ${accent}`}
       >

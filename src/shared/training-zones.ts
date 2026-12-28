@@ -25,7 +25,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Aktive Regeneration",
     minPct: 0,
     maxPct: 55,
-    colorClass: "text-[#a1a1a6] bg-[#ededed]/[0.06] border-[#ededed]/[0.12]",
+    colorClass: "text-ink-secondary bg-ink-primary/6 border-ink-primary/12",
     barColor: "#6e6e77",
   },
   {
@@ -34,7 +34,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Grundlagenausdauer",
     minPct: 56,
     maxPct: 75,
-    colorClass: "text-[#7cb7e8] bg-[#569cd6]/[0.12] border-[#569cd6]/[0.26]",
+    colorClass: "text-[#7cb7e8] bg-[#569cd6]/12 border-[#569cd6]/26",
     barColor: "#569cd6",
   },
   {
@@ -43,7 +43,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Tempo",
     minPct: 76,
     maxPct: 90,
-    colorClass: "text-[#4cc38a] bg-[#4cc38a]/[0.12] border-[#4cc38a]/[0.26]",
+    colorClass: "text-positive bg-positive/12 border-positive/26",
     barColor: "#4cc38a",
   },
   {
@@ -52,7 +52,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Schwelle (Sweetspot / FTP)",
     minPct: 91,
     maxPct: 105,
-    colorClass: "text-[#eab308] bg-[#eab308]/[0.12] border-[#eab308]/[0.28]",
+    colorClass: "text-accent bg-accent/12 border-accent/28",
     barColor: "#eab308",
   },
   {
@@ -61,7 +61,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "VO2max",
     minPct: 106,
     maxPct: 120,
-    colorClass: "text-[#f09a64] bg-[#e87d3e]/[0.12] border-[#e87d3e]/[0.28]",
+    colorClass: "text-[#f09a64] bg-[#e87d3e]/12 border-[#e87d3e]/28",
     barColor: "#e87d3e",
   },
   {
@@ -70,7 +70,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Anaerobe Kapazität",
     minPct: 121,
     maxPct: 150,
-    colorClass: "text-[#ee818a] bg-[#e55b66]/[0.12] border-[#e55b66]/[0.28]",
+    colorClass: "text-[#ee818a] bg-[#e55b66]/12 border-[#e55b66]/28",
     barColor: "#e55b66",
   },
   {
@@ -79,7 +79,7 @@ const ZONE_DEFS: ReadonlyArray<{
     name: "Neuromuskulär / Sprint",
     minPct: 151,
     maxPct: null,
-    colorClass: "text-[#f07579] bg-[#e5484d]/[0.14] border-[#e5484d]/[0.3]",
+    colorClass: "text-danger-text bg-[#e5484d]/14 border-[#e5484d]/30",
     barColor: "#e5484d",
   },
 ];

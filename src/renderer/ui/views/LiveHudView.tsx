@@ -246,7 +246,7 @@ export function LiveHudView() {
       className={`mx-auto flex flex-col ${
         hudCompact
           ? "h-full min-h-0 max-w-none justify-between gap-3 xl:gap-4"
-          : "max-w-[1440px] gap-5"
+          : "max-w-360 gap-5"
       }`}
     >
       <h1 className="sr-only">Live HUD</h1>
@@ -254,30 +254,30 @@ export function LiveHudView() {
       {/* Top status & mode strip */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 font-mono font-medium tabular-nums text-[#ededed]">
+          <span className="inline-flex h-8 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-card px-3 font-mono font-medium tabular-nums text-ink-primary">
             <StatusDot tone={modeTone} />
             <span>{modeLabel}</span>
           </span>
 
           {isWorkoutActive ? (
-            <span className="inline-flex h-8 items-center truncate rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 font-medium text-[#ededed]">
+            <span className="inline-flex h-8 items-center truncate rounded-lg border border-ink-primary/10 bg-surface-card px-3 font-medium text-ink-primary">
               {workoutTitle}
               {workoutStatus === "paused" ? (
-                <span className="ml-1.5 text-[#a1a1a6]">· Pausiert</span>
+                <span className="ml-1.5 text-ink-secondary">· Pausiert</span>
               ) : null}
             </span>
           ) : null}
 
           {lapCount > 0 ? (
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 font-mono tabular-nums text-[#a1a1a6]">
-              <Flag strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/10 bg-surface-card px-3 font-mono tabular-nums text-ink-secondary">
+              <Flag strokeWidth={1.5} className="size-4 text-ink-secondary" />
               <span>{lapCount} Runden</span>
             </span>
           ) : null}
 
           {hudCompact ? (
             <div className="hidden items-center gap-1.5 sm:flex">
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-2.5 text-xs text-[#a1a1a6]">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-card px-2.5 text-xs text-ink-secondary">
                 <StatusDot
                   tone={
                     trainerStatus === "connected"
@@ -289,7 +289,7 @@ export function LiveHudView() {
                 />
                 <span>Trainer</span>
               </span>
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-2.5 text-xs text-[#a1a1a6]">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-card px-2.5 text-xs text-ink-secondary">
                 <StatusDot
                   tone={
                     rideStatus === "connected"
@@ -301,7 +301,7 @@ export function LiveHudView() {
                 />
                 <span>Ride</span>
               </span>
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-2.5 text-xs text-[#a1a1a6]">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-card px-2.5 text-xs text-ink-secondary">
                 <StatusDot
                   tone={
                     hrStatus === "connected" || hrSource === "ftms"
@@ -322,13 +322,13 @@ export function LiveHudView() {
             type="button"
             aria-pressed={audioEnabled}
             onClick={() => void updateSettings({ audioEnabled: !audioEnabled })}
-            className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:bg-[#232325]"
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-card px-3 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20 hover:bg-surface-elevated"
             title="Audio-Cues umschalten (M)"
           >
             {audioEnabled ? (
-              <Volume2 strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+              <Volume2 strokeWidth={1.5} className="size-4 text-ink-secondary" />
             ) : (
-              <VolumeX strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+              <VolumeX strokeWidth={1.5} className="size-4 text-ink-secondary" />
             )}
             <span>{audioEnabled ? "Audio" : "Stumm"}</span>
             <Keycap inputId={muteInput} />
@@ -338,17 +338,17 @@ export function LiveHudView() {
             type="button"
             aria-pressed={hudCompact}
             onClick={toggleHudCompact}
-            className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:bg-[#232325]"
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-card px-3 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20 hover:bg-surface-elevated"
             title="Cockpit-Ansicht umschalten (F)"
           >
             {hudCompact ? (
               <>
-                <Maximize2 strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+                <Maximize2 strokeWidth={1.5} className="size-4 text-ink-secondary" />
                 <span>Details</span>
               </>
             ) : (
               <>
-                <Minimize2 strokeWidth={1.5} className="h-4 w-4 text-[#a1a1a6]" />
+                <Minimize2 strokeWidth={1.5} className="size-4 text-ink-secondary" />
                 <span>Cockpit</span>
               </>
             )}
@@ -367,10 +367,10 @@ export function LiveHudView() {
           <div className="flex items-center gap-4">
             <AlertTriangle
               strokeWidth={1.75}
-              className="h-7 w-7 shrink-0 text-[#f07579]"
+              className="size-7 shrink-0 text-danger-text"
             />
             <div>
-              <div className="text-3xl leading-tight font-semibold text-[#ededed] xl:text-4xl">
+              <div className="text-3xl/tight font-semibold text-ink-primary xl:text-4xl">
                 {activeReactive.label.replace(/!+$/g, "")}
               </div>
               <div className="mt-1 text-base text-[#f3a3a6]">
@@ -378,31 +378,31 @@ export function LiveHudView() {
                   ? activeReactive.cueText.replace(/!+$/g, "")
                   : "Voller Einsatz"}{" "}
                 · Slope{" "}
-                <span className="font-mono tabular-nums text-[#ededed]">
+                <span className="font-mono tabular-nums text-ink-primary">
                   {activeReactive.gradePercent > 0 ? "+" : ""}
                   {activeReactive.gradePercent.toFixed(1)} %
                 </span>
               </div>
             </div>
           </div>
-          <div className="font-mono text-5xl leading-none font-medium tabular-nums text-[#ededed]">
+          <div className="font-mono text-5xl leading-none font-medium tabular-nums text-ink-primary">
             {Math.ceil(activeReactive.remainingSec)}
-            <span className="ml-1 text-xl font-normal text-[#a1a1a6]">s</span>
+            <span className="ml-1 text-xl font-normal text-ink-secondary">s</span>
           </div>
         </div>
       ) : snapshot?.preSwitchActive ? (
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#eab308]/55 bg-[#221d12] px-6 py-3.5 xl:py-4"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/55 bg-[#221d12] px-6 py-3.5 xl:py-4"
         >
           <div className="flex items-center gap-3.5">
             <Zap
               strokeWidth={1.75}
-              className="h-6 w-6 shrink-0 text-[#eab308]"
+              className="size-6 shrink-0 text-accent"
             />
             <div>
-              <div className="text-xl font-medium text-[#ededed]">
+              <div className="text-xl font-medium text-ink-primary">
                 Pre-Switch → Slope{" "}
                 <span className="font-mono tabular-nums">
                   {snapshot.preSwitchGradePct !== null
@@ -415,7 +415,7 @@ export function LiveHudView() {
               </div>
             </div>
           </div>
-          <div className="font-mono text-4xl leading-none font-medium tabular-nums text-[#eab308]">
+          <div className="font-mono text-4xl leading-none font-medium tabular-nums text-accent">
             {snapshot.preSwitchRemainingSec} s
           </div>
         </div>
@@ -425,15 +425,15 @@ export function LiveHudView() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Dominant Power card */}
         <div
-          className={`flex flex-col justify-between rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] xl:col-span-5 ${
+          className={`flex flex-col justify-between rounded-2xl border border-ink-primary/8 bg-surface-card xl:col-span-5 ${
             hudCompact ? "p-5 xl:p-7" : "p-6"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-[#a1a1a6]">Leistung</span>
+            <span className="text-xs text-ink-secondary">Leistung</span>
             {activeZone ? (
               <span
-                className={`rounded-[4px] border px-2 py-0.5 font-mono text-xs font-medium ${activeZone.colorClass}`}
+                className={`rounded-sm border px-2 py-0.5 font-mono text-xs font-medium ${activeZone.colorClass}`}
               >
                 {activeZone.shortLabel}
               </span>
@@ -447,12 +447,12 @@ export function LiveHudView() {
           >
             <span
               className={`font-mono leading-none font-medium tabular-nums tracking-[-0.03em] ${
-                powerWatts === null ? "text-[#85858b]" : "text-[#ededed]"
+                powerWatts === null ? "text-ink-muted" : "text-ink-primary"
               } ${hudCompact ? "text-7xl xl:text-8xl" : "text-7xl xl:text-[84px]"}`}
             >
               {powerWatts !== null ? String(powerWatts) : "—"}
             </span>
-            <span className="text-xl font-normal text-[#85858b]">W</span>
+            <span className="text-xl font-normal text-ink-muted">W</span>
           </div>
 
           <div className="space-y-2">
@@ -471,7 +471,7 @@ export function LiveHudView() {
                 return (
                   <div
                     key={z.zone}
-                    className="h-1.5 rounded-[2px] transition-[background-color,opacity] duration-150 ease-(--ease-ui)"
+                    className="h-1.5 rounded-xs transition-[background-color,opacity] duration-150 ease-ui"
                     style={{
                       backgroundColor:
                         isCurrent || isBelow ? z.barColor : "#232325",
@@ -488,8 +488,8 @@ export function LiveHudView() {
                     key={z.zone}
                     className={
                       activeZone?.zone === z.zone
-                        ? "font-medium text-[#ededed]"
-                        : "text-[#85858b]"
+                        ? "font-medium text-ink-primary"
+                        : "text-ink-muted"
                     }
                   >
                     {z.shortLabel}
@@ -497,7 +497,7 @@ export function LiveHudView() {
                 ))}
               </div>
             ) : null}
-            <div className="font-mono text-xs tabular-nums text-[#a1a1a6]">
+            <div className="font-mono text-xs tabular-nums text-ink-secondary">
               {powerSub}
             </div>
           </div>
@@ -508,14 +508,14 @@ export function LiveHudView() {
           {secondaryMetrics.map(({ label, value, unit, meta, sub }) => (
             <div
               key={label}
-              className={`flex flex-col justify-between rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] ${
+              className={`flex flex-col justify-between rounded-2xl border border-ink-primary/8 bg-surface-card ${
                 hudCompact ? "p-5 xl:p-7" : "p-6"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-[#a1a1a6]">{label}</span>
+                <span className="text-xs text-ink-secondary">{label}</span>
                 {meta ? (
-                  <span className="font-mono text-xs text-[#a1a1a6]">
+                  <span className="font-mono text-xs text-ink-secondary">
                     {meta}
                   </span>
                 ) : null}
@@ -528,17 +528,17 @@ export function LiveHudView() {
               >
                 <span
                   className={`font-mono leading-none font-medium tabular-nums tracking-[-0.02em] ${
-                    value === "—" ? "text-[#85858b]" : "text-[#ededed]"
+                    value === "—" ? "text-ink-muted" : "text-ink-primary"
                   } ${hudCompact ? "text-5xl xl:text-6xl" : "text-5xl"}`}
                 >
                   {value}
                 </span>
-                <span className="text-base font-normal text-[#85858b]">
+                <span className="text-base font-normal text-ink-muted">
                   {unit}
                 </span>
               </div>
 
-              <div className="text-xs text-[#a1a1a6]">{sub}</div>
+              <div className="text-xs text-ink-secondary">{sub}</div>
             </div>
           ))}
         </div>
@@ -547,16 +547,16 @@ export function LiveHudView() {
       {/* Active workout interval countdown & controls */}
       {isWorkoutActive && snapshot ? (
         <section
-          className={`rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] ${
+          className={`rounded-2xl border border-ink-primary/8 bg-surface-card ${
             hudCompact ? "p-5" : "p-6"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-baseline gap-6">
               <div className="shrink-0">
-                <div className="mb-1 text-xs text-[#a1a1a6]">Intervall</div>
+                <div className="mb-1 text-xs text-ink-secondary">Intervall</div>
                 <div
-                  className={`font-mono leading-none font-medium tabular-nums tracking-[-0.02em] text-[#ededed] ${
+                  className={`font-mono leading-none font-medium tabular-nums tracking-[-0.02em] text-ink-primary ${
                     hudCompact ? "text-5xl xl:text-6xl" : "text-5xl"
                   }`}
                 >
@@ -564,19 +564,19 @@ export function LiveHudView() {
                 </div>
               </div>
               <div className="min-w-0">
-                <div className="text-base font-medium text-[#eab308] xl:text-lg">
+                <div className="text-base font-medium text-accent xl:text-lg">
                   {currentBlock?.label ?? "—"}
                 </div>
                 {currentBlock?.cueText ? (
                   <div
-                    className={`mt-1.5 font-medium text-[#ededed] ${
+                    className={`mt-1.5 font-medium text-ink-primary ${
                       hudCompact ? "text-lg xl:text-xl" : "text-base sm:text-lg"
                     }`}
                   >
                     {currentBlock.cueText.replace(/!+$/g, "")}
                   </div>
                 ) : null}
-                <div className="mt-1 font-mono text-xs tabular-nums text-[#a1a1a6]">
+                <div className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
                   Block {snapshot.currentBlockIndex + 1}/{snapshot.blockCount} ·
                   Verstrichen {formatDuration(snapshot.totalElapsedSec)} · Übrig{" "}
                   {formatDuration(snapshot.totalRemainingSec)}
@@ -585,7 +585,7 @@ export function LiveHudView() {
                     : ""}
                 </div>
                 {nextBlock ? (
-                  <div className="mt-1 text-xs text-[#85858b]">
+                  <div className="mt-1 text-xs text-ink-muted">
                     Danach: {nextBlock.label} (
                     <span className="font-mono tabular-nums">
                       {formatDuration(nextBlock.durationSec)}
@@ -601,7 +601,7 @@ export function LiveHudView() {
                 <button
                   type="button"
                   onClick={() => workoutController.abortRampToCooldown()}
-                  className="h-11 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f3a3a6] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:bg-[#e5484d]/20"
+                  className="h-11 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f3a3a6] transition-[background-color,border-color] duration-150 ease-ui hover:bg-[#e5484d]/20"
                 >
                   Ramp-Abbruch → Cool-down
                 </button>
@@ -611,10 +611,10 @@ export function LiveHudView() {
                 type="button"
                 onClick={() => workoutController.prevInterval()}
                 aria-label="Vorheriges Intervall"
-                className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-ink-primary/10 bg-surface-elevated text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                 title="Vorheriges Intervall"
               >
-                <SkipBack strokeWidth={1.5} className="h-4 w-4" />
+                <SkipBack strokeWidth={1.5} className="size-4" />
               </button>
               <button
                 type="button"
@@ -623,17 +623,17 @@ export function LiveHudView() {
                     ? workoutController.resume()
                     : workoutController.pause("pause")
                 }
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-(--ease-ui) hover:bg-white active:scale-[0.98]"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
                 title="Pause / Fortsetzen (Leertaste)"
               >
                 {workoutStatus === "paused" ? (
                   <>
-                    <Play strokeWidth={1.5} className="h-4 w-4 fill-current" />
+                    <Play strokeWidth={1.5} className="size-4 fill-current" />
                     <span>Fortsetzen</span>
                   </>
                 ) : (
                   <>
-                    <Pause strokeWidth={1.5} className="h-4 w-4 fill-current" />
+                    <Pause strokeWidth={1.5} className="size-4 fill-current" />
                     <span>Pause</span>
                   </>
                 )}
@@ -642,47 +642,47 @@ export function LiveHudView() {
                 type="button"
                 onClick={() => workoutController.skipInterval()}
                 aria-label="Nächstes Intervall"
-                className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-ink-primary/10 bg-surface-elevated text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                 title="Nächstes Intervall"
               >
-                <SkipForward strokeWidth={1.5} className="h-4 w-4" />
+                <SkipForward strokeWidth={1.5} className="size-4" />
               </button>
               <button
                 type="button"
                 onClick={() => workoutController.markLap()}
                 aria-label={`Runde markieren (${lapKey})`}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                 title={`Runde markieren (${lapKey} / L)`}
               >
-                <Flag strokeWidth={1.5} className="h-4 w-4" />
+                <Flag strokeWidth={1.5} className="size-4" />
                 <Keycap inputId={lapInput} />
               </button>
               <button
                 type="button"
                 onClick={() => workoutController.pause("finish")}
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3.5 text-xs font-medium text-[#f3a3a6] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:bg-[#e5484d]/20"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3.5 text-xs font-medium text-[#f3a3a6] transition-[background-color,border-color] duration-150 ease-ui hover:bg-[#e5484d]/20"
               >
-                <Square strokeWidth={1.5} className="h-4 w-4 fill-current" />
+                <Square strokeWidth={1.5} className="size-4 fill-current" />
                 <span>Beenden</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-[4px] bg-[#232325]">
+          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-sm bg-surface-elevated">
             <div
-              className={`h-full w-full origin-left rounded-[4px] transition-transform duration-150 ease-(--ease-ui) ${
+              className={`size-full origin-left rounded-sm transition-transform duration-150 ease-ui ${
                 activeReactive
                   ? "bg-[#e5484d]"
                   : snapshot.preSwitchActive || currentBlock?.isSprint
-                    ? "bg-[#eab308]"
-                    : "bg-[#ededed]"
+                    ? "bg-accent"
+                    : "bg-ink-primary"
               }`}
               style={{ transform: `scaleX(${blockProgressPct / 100})` }}
             />
           </div>
 
           <div
-            className={`mt-4 grid grid-cols-2 gap-4 border-t border-[#ededed]/[0.08] pt-3.5 text-xs ${
+            className={`mt-4 grid grid-cols-2 gap-4 border-t border-ink-primary/8 pt-3.5 text-xs ${
               hasSprintOrReactive
                 ? "sm:grid-cols-5"
                 : isRampWorkout
@@ -693,7 +693,7 @@ export function LiveHudView() {
             <MiniStat
               label="Peak 1 s"
               value={snapshot.peak1s !== null ? `${snapshot.peak1s} W` : "—"}
-              accent="text-[#eab308]"
+              accent="text-accent"
             />
             <MiniStat
               label="Peak 5 s"
@@ -759,17 +759,17 @@ export function LiveHudView() {
               livePowerTrace={livePowerTrace}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-primary/8 bg-surface-card px-4 py-3 text-xs">
               {snapshot.isRampStepActive ? (
                 <>
-                  <div className="flex items-center gap-2.5 text-[#ededed]">
+                  <div className="flex items-center gap-2.5 text-ink-primary">
                     <StatusDot tone="negative" />
                     <span className="font-medium">Ramp-Test fixiert</span>
-                    <span className="font-mono tabular-nums text-[#a1a1a6]">
+                    <span className="font-mono tabular-nums text-ink-secondary">
                       Ziel {snapshot.targetWatts ?? "—"} W
                     </span>
                   </div>
-                  <span className="text-[#85858b]">
+                  <span className="text-ink-muted">
                     Schalten &amp; ERG-Offset während des Tests gesperrt
                   </span>
                 </>
@@ -777,10 +777,10 @@ export function LiveHudView() {
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusDot tone="info" />
-                    <span className="font-medium text-[#ededed]">
+                    <span className="font-medium text-ink-primary">
                       ERG-Anpassung
                     </span>
-                    <span className="min-w-14 font-mono font-medium tabular-nums text-[#ededed]">
+                    <span className="min-w-14 font-mono font-medium tabular-nums text-ink-primary">
                       {snapshot.ergOffsetWatts > 0
                         ? `+${snapshot.ergOffsetWatts} W`
                         : `${snapshot.ergOffsetWatts} W`}
@@ -788,14 +788,14 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => workoutController.adjustErgOffset(-5)}
-                      className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 font-mono font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                      className="h-8 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 font-mono font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                     >
                       −5 W
                     </button>
                     <button
                       type="button"
                       onClick={() => workoutController.adjustErgOffset(5)}
-                      className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 font-mono font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                      className="h-8 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 font-mono font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                     >
                       +5 W
                     </button>
@@ -803,14 +803,14 @@ export function LiveHudView() {
                       <button
                         type="button"
                         onClick={() => workoutController.resetErgOffset()}
-                        className="h-8 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-[#a1a1a6] transition-[color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:text-[#ededed]"
+                        className="h-8 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-ink-secondary transition-[color,border-color] duration-150 ease-ui hover:border-ink-primary/20 hover:text-ink-primary"
                       >
                         Zurücksetzen
                       </button>
                     ) : null}
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 text-[#a1a1a6]">
+                  <span className="inline-flex items-center gap-1.5 text-ink-secondary">
                     <Keycap inputId={ergUpInput} />
                     <Keycap inputId={ergDownInput} />
                     <span>für ±5 W · Schalten im ERG-Block gesperrt</span>
@@ -820,10 +820,10 @@ export function LiveHudView() {
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusDot tone="positive" />
-                    <span className="font-medium text-[#ededed]">
+                    <span className="font-medium text-ink-primary">
                       {matchesGearStep ? "Slope · Gang" : "Slope"}
                     </span>
-                    <span className="font-mono font-medium tabular-nums text-[#ededed]">
+                    <span className="font-mono font-medium tabular-nums text-ink-primary">
                       {matchesGearStep
                         ? `G${shifter.gearIndex + 1} / ${shifter.profile.grades.length} (${formattedGrade})`
                         : formattedGrade}
@@ -842,23 +842,23 @@ export function LiveHudView() {
                       type="button"
                       onClick={() => workoutController.shiftInWorkout("down")}
                       aria-label="Gang runter"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                      className="flex size-8 items-center justify-center rounded-lg border border-ink-primary/10 bg-surface-elevated text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                       title="Gang runter"
                     >
-                      <Minus strokeWidth={1.5} className="h-4 w-4" />
+                      <Minus strokeWidth={1.5} className="size-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => workoutController.shiftInWorkout("up")}
                       aria-label="Gang hoch"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] text-[#ededed] transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2]"
+                      className="flex size-8 items-center justify-center rounded-lg border border-ink-primary/10 bg-surface-elevated text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20"
                       title="Gang hoch"
                     >
-                      <Plus strokeWidth={1.5} className="h-4 w-4" />
+                      <Plus strokeWidth={1.5} className="size-4" />
                     </button>
                   </div>
 
-                  <span className="text-[#85858b]">
+                  <span className="text-ink-muted">
                     Schalten per Zwift Ride aktiv
                   </span>
                 </>
@@ -867,13 +867,13 @@ export function LiveHudView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-2">
+            <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-medium text-[#ededed]">
+                  <h2 className="text-sm font-medium text-ink-primary">
                     Virtuelles Schalten &amp; Trainer
                   </h2>
-                  <p className="mt-1 text-xs text-[#85858b]">
+                  <p className="mt-1 text-xs text-ink-muted">
                     {shifter.profile.name} ·{" "}
                     {trainerStatus === "connected"
                       ? "Trainer verbunden"
@@ -881,15 +881,15 @@ export function LiveHudView() {
                   </p>
                 </div>
 
-                <div className="flex rounded-lg border border-[#ededed]/[0.1] bg-[#0f0f10] p-1 text-xs">
+                <div className="flex rounded-lg border border-ink-primary/10 bg-surface-sunken p-1 text-xs">
                   <button
                     type="button"
                     aria-pressed={shifter.mode === "slope"}
                     onClick={() => deviceManager.setMode("slope")}
-                    className={`rounded-[4px] px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+                    className={`rounded-sm px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
                       shifter.mode === "slope"
-                        ? "bg-[#232325] text-[#ededed]"
-                        : "text-[#a1a1a6] hover:text-[#ededed]"
+                        ? "bg-surface-elevated text-ink-primary"
+                        : "text-ink-secondary hover:text-ink-primary"
                     }`}
                   >
                     Slope
@@ -898,10 +898,10 @@ export function LiveHudView() {
                     type="button"
                     aria-pressed={shifter.mode === "erg"}
                     onClick={() => deviceManager.setMode("erg")}
-                    className={`rounded-[4px] px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-(--ease-ui) ${
+                    className={`rounded-sm px-3 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
                       shifter.mode === "erg"
-                        ? "bg-[#232325] text-[#ededed]"
-                        : "text-[#a1a1a6] hover:text-[#ededed]"
+                        ? "bg-surface-elevated text-ink-primary"
+                        : "text-ink-secondary hover:text-ink-primary"
                     }`}
                   >
                     ERG
@@ -910,12 +910,12 @@ export function LiveHudView() {
               </div>
 
               <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-lg border border-[#ededed]/[0.08] bg-[#141415] p-4">
+                <div className="rounded-lg border border-ink-primary/8 bg-surface-canvas p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#a1a1a6]">
+                    <span className="text-xs text-ink-secondary">
                       Virtueller Gang
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#85858b]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
                       <StatusDot
                         tone={shifter.sprintMacroActive ? "accent" : "neutral"}
                       />
@@ -925,13 +925,13 @@ export function LiveHudView() {
                     </span>
                   </div>
                   <div className="mt-3 flex items-baseline justify-between">
-                    <span className="font-mono text-3xl leading-none font-medium tabular-nums text-[#ededed]">
+                    <span className="font-mono text-3xl leading-none font-medium tabular-nums text-ink-primary">
                       G{shifter.gearIndex + 1}
-                      <span className="ml-1 text-sm font-normal text-[#85858b]">
+                      <span className="ml-1 text-sm font-normal text-ink-muted">
                         / {shifter.profile.grades.length}
                       </span>
                     </span>
-                    <span className="font-mono text-xl leading-none font-medium tabular-nums text-[#eab308]">
+                    <span className="font-mono text-xl leading-none font-medium tabular-nums text-accent">
                       {formattedGrade}
                     </span>
                   </div>
@@ -943,7 +943,7 @@ export function LiveHudView() {
                       sprintGearIndex={shifter.profile.sprintGearIndex}
                       sprintMacroActive={shifter.sprintMacroActive}
                     />
-                    <div className="flex items-center justify-between font-mono text-xs tabular-nums text-[#85858b]">
+                    <div className="flex items-center justify-between font-mono text-xs tabular-nums text-ink-muted">
                       <span className="inline-flex items-center gap-1.5">
                         <StatusDot tone="positive" />
                         <span>Roll G{shifter.profile.recoveryGearIndex + 1}</span>
@@ -958,26 +958,26 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => deviceManager.shiftDown()}
-                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
+                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-elevated text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/16"
                     >
-                      <Minus strokeWidth={1.5} className="h-4 w-4" />
+                      <Minus strokeWidth={1.5} className="size-4" />
                       <span>Gang</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => deviceManager.shiftUp()}
-                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] text-xs font-medium text-[#ededed] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
+                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink-primary/8 bg-surface-elevated text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/16"
                     >
-                      <Plus strokeWidth={1.5} className="h-4 w-4" />
+                      <Plus strokeWidth={1.5} className="size-4" />
                       <span>Gang</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => deviceManager.toggleSprintMacro()}
-                      className={`h-9 rounded-lg px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
+                      className={`h-9 rounded-lg px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-ui active:scale-[0.98] ${
                         shifter.sprintMacroActive
-                          ? "border border-[#eab308]/50 bg-[#eab308]/15 text-[#eab308]"
-                          : "bg-[#ededed] text-[#0f0f10] hover:bg-white"
+                          ? "border border-accent/50 bg-accent/15 text-accent"
+                          : "bg-ink-primary text-surface-sunken hover:bg-white"
                       }`}
                     >
                       {shifter.sprintMacroActive ? "Rollgang" : "Sprint"}
@@ -985,12 +985,12 @@ export function LiveHudView() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-[#ededed]/[0.08] bg-[#141415] p-4">
+                <div className="rounded-lg border border-ink-primary/8 bg-surface-canvas p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#a1a1a6]">
+                    <span className="text-xs text-ink-secondary">
                       ERG-Zielleistung
                     </span>
-                    <span className="font-mono text-xs tabular-nums text-[#85858b]">
+                    <span className="font-mono text-xs tabular-nums text-ink-muted">
                       {ftp > 0
                         ? `${Math.round((shifter.ergTargetWatts / ftp) * 100)} % FTP`
                         : "—"}
@@ -1003,7 +1003,7 @@ export function LiveHudView() {
                         deviceManager.setMode("erg");
                         deviceManager.adjustErgWatts(-5);
                       }}
-                      className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-2.5 font-mono text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
+                      className="h-9 rounded-lg border border-ink-primary/8 bg-surface-elevated px-2.5 font-mono text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/16"
                     >
                       −5
                     </button>
@@ -1017,7 +1017,7 @@ export function LiveHudView() {
                       onKeyDown={(e) => {
                         if (e.key === "Enter") handleApplyErg();
                       }}
-                      className="h-9 w-full rounded-lg border border-[#ededed]/35 bg-[#0f0f10] px-3 text-center font-mono text-base font-medium tabular-nums text-[#ededed]"
+                      className="h-9 w-full rounded-lg border border-ink-primary/35 bg-surface-sunken px-3 text-center font-mono text-base font-medium tabular-nums text-ink-primary"
                     />
                     <button
                       type="button"
@@ -1025,14 +1025,14 @@ export function LiveHudView() {
                         deviceManager.setMode("erg");
                         deviceManager.adjustErgWatts(5);
                       }}
-                      className="h-9 rounded-lg border border-[#ededed]/[0.08] bg-[#232325] px-2.5 font-mono text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
+                      className="h-9 rounded-lg border border-ink-primary/8 bg-surface-elevated px-2.5 font-mono text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/16"
                     >
                       +5
                     </button>
                     <button
                       type="button"
                       onClick={handleApplyErg}
-                      className="h-9 rounded-lg bg-[#ededed] px-3 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
+                      className="h-9 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
                     >
                       Setzen
                     </button>
@@ -1049,7 +1049,7 @@ export function LiveHudView() {
                             deviceManager.setMode("erg");
                             deviceManager.setErgWatts(target);
                           }}
-                          className="h-8 flex-1 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] font-mono text-xs tabular-nums text-[#a1a1a6] transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.14] hover:bg-[#232325] hover:text-[#ededed]"
+                          className="h-8 flex-1 rounded-lg border border-ink-primary/8 bg-surface-card font-mono text-xs tabular-nums text-ink-secondary transition-[background-color,border-color,color] duration-150 ease-ui hover:border-ink-primary/[0.14] hover:bg-surface-elevated hover:text-ink-primary"
                         >
                           {pct} % · {target} W
                         </button>
@@ -1060,34 +1060,34 @@ export function LiveHudView() {
               </div>
             </section>
 
-            <section className="flex flex-col justify-between rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+            <section className="flex flex-col justify-between rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
               <div>
-                <h2 className="text-sm font-medium text-[#ededed]">
+                <h2 className="text-sm font-medium text-ink-primary">
                   Training starten
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-[#a1a1a6]">
+                <p className="mt-2 text-xs/relaxed text-ink-secondary">
                   Kein aktives Workout. Wähle ein Radball-, Ausdauer- oder
                   FTP-Preset aus.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveView("workouts")}
-                  className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98]"
+                  className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98]"
                 >
-                  <Dumbbell strokeWidth={1.5} className="h-4 w-4" />
+                  <Dumbbell strokeWidth={1.5} className="size-4" />
                   <span>Workout auswählen</span>
                 </button>
               </div>
 
               {trainerStatus !== "connected" || rideStatus !== "connected" ? (
-                <div className="mt-5 space-y-2 border-t border-[#ededed]/[0.08] pt-4">
+                <div className="mt-5 space-y-2 border-t border-ink-primary/8 pt-4">
                   {trainerStatus !== "connected" ? (
                     <button
                       type="button"
                       onClick={() => deviceManager.connectTrainer()}
-                      className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.2]"
+                      className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[border-color] duration-150 ease-ui hover:border-ink-primary/20"
                     >
-                      <Bluetooth strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
+                      <Bluetooth strokeWidth={1.5} className="size-4 text-ink-muted" />
                       <span>Trainer verbinden (FTMS)</span>
                     </button>
                   ) : null}
@@ -1095,15 +1095,15 @@ export function LiveHudView() {
                     <button
                       type="button"
                       onClick={() => deviceManager.connectRide()}
-                      className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#141415] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18] hover:text-[#ededed]"
+                      className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-canvas px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-ink-primary/18 hover:text-ink-primary"
                     >
-                      <Bluetooth strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
+                      <Bluetooth strokeWidth={1.5} className="size-4 text-ink-muted" />
                       <span>Zwift Ride verbinden</span>
                     </button>
                   ) : null}
                 </div>
               ) : (
-                <div className="mt-5 flex items-center gap-2 border-t border-[#ededed]/[0.08] pt-4 text-xs text-[#a1a1a6]">
+                <div className="mt-5 flex items-center gap-2 border-t border-ink-primary/8 pt-4 text-xs text-ink-secondary">
                   <StatusDot tone="positive" />
                   <span>Trainer und Zwift Ride verbunden</span>
                 </div>
@@ -1141,7 +1141,7 @@ function GearLadder({
       className={
         compact
           ? "flex h-5 w-28 items-end gap-0.5"
-          : "flex h-10 items-end gap-1 rounded-[6px] border border-[#ededed]/[0.06] bg-[#0f0f10] px-2 py-2"
+          : "flex h-10 items-end gap-1 rounded-md border border-ink-primary/6 bg-surface-sunken p-2"
       }
       aria-label={`Gang ${gearIndex + 1} von ${grades.length}`}
     >
@@ -1152,18 +1152,18 @@ function GearLadder({
         const isRecovery = idx === recoveryGearIndex;
         const barClass = isActive
           ? sprintMacroActive || isSprint
-            ? "bg-[#eab308]"
-            : "bg-[#ededed]"
+            ? "bg-accent"
+            : "bg-ink-primary"
           : isSprint
-            ? "bg-[#eab308]/35"
+            ? "bg-accent/35"
             : isRecovery
-              ? "bg-[#4cc38a]/35"
-              : "bg-[#232325]";
+              ? "bg-positive/35"
+              : "bg-surface-elevated";
 
         return (
           <div
             key={`${idx}-${grade}`}
-            className={`flex-1 rounded-[2px] transition-[background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${barClass}`}
+            className={`flex-1 rounded-xs transition-[background-color] duration-150 ease-ui ${barClass}`}
             style={{ height: `${Math.round(pct)}%` }}
             title={`G${idx + 1}: ${grade > 0 ? "+" : ""}${grade.toFixed(1)} %`}
           />
@@ -1176,7 +1176,7 @@ function GearLadder({
 function MiniStat({
   label,
   value,
-  accent = "text-[#ededed]",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
@@ -1184,7 +1184,7 @@ function MiniStat({
 }) {
   return (
     <div>
-      <div className="text-xs text-[#85858b]">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div className={`mt-1 font-mono text-sm font-medium tabular-nums ${accent}`}>
         {value}
       </div>

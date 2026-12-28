@@ -195,7 +195,7 @@ export function HistoryView() {
       sprints.length > 0 || selectedSession.fatigueIndexPct !== null;
 
     return (
-      <div className="mx-auto max-w-[1440px] space-y-6">
+      <div className="mx-auto max-w-360 space-y-6">
         {/* Top bar */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
@@ -206,17 +206,17 @@ export function HistoryView() {
                 setConfirmDeleteId(null);
                 setExportStatus(null);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#a1a1a6] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-[#ededed]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 ease-ui hover:text-ink-primary"
             >
-              <ArrowLeft strokeWidth={1.5} className="h-4 w-4" />
+              <ArrowLeft strokeWidth={1.5} className="size-4" />
               <span>Zurück zur Übersicht</span>
             </button>
-            <h1 className="text-[28px] leading-[1.15] font-medium text-[#ededed]">
+            <h1 className="text-[28px] leading-[1.15] font-medium text-ink-primary">
               {selectedSession.title}
             </h1>
-            <p className="font-mono text-xs tabular-nums text-[#85858b]">
+            <p className="font-mono text-xs tabular-nums text-ink-muted">
               {new Date(selectedSession.startedAt).toLocaleString("de-CH")} · FTP{" "}
-              <span className="text-[#a1a1a6]">
+              <span className="text-ink-secondary">
                 {selectedSession.ftpAtTime} W
               </span>
             </p>
@@ -227,9 +227,9 @@ export function HistoryView() {
               type="button"
               disabled={exportingId === selectedSession.id}
               onClick={() => void handleExportFit(selectedSession.id)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color,transform] duration-150 ease-ui hover:bg-white active:scale-[0.98] disabled:opacity-50"
             >
-              <Download strokeWidth={1.5} className="h-4 w-4" />
+              <Download strokeWidth={1.5} className="size-4" />
               <span>
                 {exportingId === selectedSession.id
                   ? "Exportiert"
@@ -242,14 +242,14 @@ export function HistoryView() {
                 <button
                   type="button"
                   onClick={() => void handleDeleteSession(selectedSession.id)}
-                  className="h-7 rounded-[4px] bg-[#c62a2f] px-2.5 text-xs font-medium text-white hover:opacity-90"
+                  className="h-7 rounded-sm bg-danger px-2.5 text-xs font-medium text-white hover:opacity-90"
                 >
                   Löschen
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteId(null)}
-                  className="h-7 rounded-[4px] bg-[#232325] px-2.5 text-xs text-[#ededed] hover:bg-[#2c2c2f]"
+                  className="h-7 rounded-sm bg-surface-elevated px-2.5 text-xs text-ink-primary hover:bg-[#2c2c2f]"
                 >
                   Abbrechen
                 </button>
@@ -258,9 +258,9 @@ export function HistoryView() {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteId(selectedSession.id)}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 text-xs font-medium text-[#a1a1a6] transition-[border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#e5484d]/40 hover:text-[#f3a3a6]"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink-primary/8 bg-surface-card px-3 text-xs font-medium text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-[#e5484d]/40 hover:text-[#f3a3a6]"
               >
-                <Trash2 strokeWidth={1.5} className="h-4 w-4" />
+                <Trash2 strokeWidth={1.5} className="size-4" />
                 <span>Löschen</span>
               </button>
             )}
@@ -274,7 +274,7 @@ export function HistoryView() {
             className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
               exportStatus.type === "error"
                 ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
-                : "border-[#ededed]/[0.08] bg-[#19191b] text-[#ededed]"
+                : "border-ink-primary/8 bg-surface-card text-ink-primary"
             }`}
           >
             <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -286,7 +286,7 @@ export function HistoryView() {
             <button
               type="button"
               onClick={() => setExportStatus(null)}
-              className="ml-3 h-7 rounded-[6px] px-2 text-xs text-[#a1a1a6] hover:bg-[#232325] hover:text-[#ededed]"
+              className="ml-3 h-7 rounded-md px-2 text-xs text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary"
             >
               Schliessen
             </button>
@@ -326,7 +326,7 @@ export function HistoryView() {
                   }`
                 : "—"
             }
-            accent="text-[#eab308]"
+            accent="text-accent"
           />
           <KpiCard
             label="Ø Herzfrequenz"
@@ -362,18 +362,18 @@ export function HistoryView() {
             <KpiCard
               label="FTP-Schätzung"
               value={`${selectedSession.summary.ftpEstimate.watts} W`}
-              accent="text-[#4cc38a]"
+              accent="text-positive"
             />
           ) : null}
         </div>
 
         {/* Telemetry Chart */}
-        <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
-          <div className="mb-4 text-sm font-medium text-[#ededed]">
+        <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
+          <div className="mb-4 text-sm font-medium text-ink-primary">
             Trainingsverlauf (1 Hz)
           </div>
           {loadingSamples ? (
-            <div className="flex h-48 items-center justify-center text-xs text-[#85858b]">
+            <div className="flex h-48 items-center justify-center text-xs text-ink-muted">
               Lade Telemetriedaten
             </div>
           ) : (
@@ -388,9 +388,9 @@ export function HistoryView() {
 
         {/* Asymmetric PDC + Zone Distribution */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 xl:col-span-7">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-7">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm font-medium text-[#ededed]">
+              <div className="text-sm font-medium text-ink-primary">
                 Power-Duration-Curve vs. All-Time Best
               </div>
               <UnitToggle unit={pdcUnit} onChange={setPdcUnit} />
@@ -407,12 +407,12 @@ export function HistoryView() {
             />
           </section>
 
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 xl:col-span-5">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-5">
             <div className="mb-4 flex items-baseline justify-between gap-2">
-              <div className="text-sm font-medium text-[#ededed]">
+              <div className="text-sm font-medium text-ink-primary">
                 Zonenverteilung
               </div>
-              <span className="font-mono text-xs tabular-nums text-[#85858b]">
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
                 FTP {selectedSession.ftpAtTime} W
               </span>
             </div>
@@ -423,14 +423,14 @@ export function HistoryView() {
                     key={z.zone}
                     className="grid grid-cols-[28px_1fr_52px_52px] items-center gap-3 text-xs"
                   >
-                    <span className="font-mono font-medium text-[#ededed]">
+                    <span className="font-mono font-medium text-ink-primary">
                       {z.shortLabel}
                     </span>
                     <div className="space-y-1">
-                      <div className="truncate text-[#a1a1a6]">{z.name}</div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-[4px] bg-[#232325]">
+                      <div className="truncate text-ink-secondary">{z.name}</div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-sm bg-surface-elevated">
                         <div
-                          className="h-full w-full origin-left rounded-[4px] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                          className="size-full origin-left rounded-sm transition-transform duration-150 ease-ui"
                           style={{
                             transform: `scaleX(${Math.min(1, z.pct / 100)})`,
                             backgroundColor: z.barColor,
@@ -438,17 +438,17 @@ export function HistoryView() {
                         />
                       </div>
                     </div>
-                    <span className="text-right font-mono tabular-nums text-[#ededed]">
+                    <span className="text-right font-mono tabular-nums text-ink-primary">
                       {formatDuration(z.seconds)}
                     </span>
-                    <span className="text-right font-mono tabular-nums text-[#85858b]">
+                    <span className="text-right font-mono tabular-nums text-ink-muted">
                       {z.pct.toFixed(1)} %
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-[#85858b]">
+              <div className="text-xs text-ink-muted">
                 Keine Samples für die Zonenverteilung vorhanden
               </div>
             )}
@@ -457,18 +457,18 @@ export function HistoryView() {
 
         {/* Sprints table */}
         {sprints.length > 0 ? (
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
             <div className="mb-4 flex items-baseline gap-2">
-              <span className="text-sm font-medium text-[#ededed]">
+              <span className="text-sm font-medium text-ink-primary">
                 Sprints &amp; Explosivität
               </span>
-              <span className="font-mono text-xs tabular-nums text-[#85858b]">
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
                 {sprints.length}
               </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#ededed]/[0.08] text-xs text-[#85858b]">
+                <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                   <tr>
                     <th className="py-2 pr-3 font-normal">#</th>
                     <th className="py-2 pr-3 font-normal">Bezeichnung</th>
@@ -483,7 +483,7 @@ export function HistoryView() {
                     <th className="py-2 text-right font-normal">Dauer</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#ededed]/[0.06]">
+                <tbody className="divide-y divide-ink-primary/6">
                   {sprints.map((sp) => {
                     const dropPct =
                       firstSprintPeak > 0
@@ -492,41 +492,41 @@ export function HistoryView() {
                         : 0;
                     return (
                       <tr key={sp.index}>
-                        <td className="py-3 pr-3 font-mono tabular-nums text-[#85858b]">
+                        <td className="py-3 pr-3 font-mono tabular-nums text-ink-muted">
                           {sp.index}
                         </td>
-                        <td className="py-3 pr-3 font-medium text-[#ededed]">
+                        <td className="py-3 pr-3 font-medium text-ink-primary">
                           {sp.label ?? `Sprint ${sp.index}`}
                         </td>
-                        <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                        <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                           {sp.startElapsedSec !== undefined
                             ? formatDuration(sp.startElapsedSec)
                             : "—"}
                         </td>
-                        <td className="py-3 pr-3 text-right font-mono font-medium tabular-nums text-[#eab308]">
+                        <td className="py-3 pr-3 text-right font-mono font-medium tabular-nums text-accent">
                           {sp.peakWatts} W
                         </td>
                         <td
                           className={`py-3 pr-3 text-right font-mono tabular-nums ${
                             sp.index === 1
-                              ? "text-[#85858b]"
+                              ? "text-ink-muted"
                               : dropPct < -5
-                                ? "text-[#f07579]"
+                                ? "text-danger-text"
                                 : dropPct > 0
-                                  ? "text-[#4cc38a]"
-                                  : "text-[#a1a1a6]"
+                                  ? "text-positive"
+                                  : "text-ink-secondary"
                           }`}
                         >
                           {sp.index === 1
                             ? "Basis"
                             : `${dropPct > 0 ? "+" : ""}${dropPct.toFixed(1)} %`}
                         </td>
-                        <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                        <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                           {sp.timeToPeakSec !== null
                             ? `${sp.timeToPeakSec} s`
                             : "—"}
                         </td>
-                        <td className="py-3 text-right font-mono tabular-nums text-[#85858b]">
+                        <td className="py-3 text-right font-mono tabular-nums text-ink-muted">
                           {sp.durationSec} s
                         </td>
                       </tr>
@@ -540,12 +540,12 @@ export function HistoryView() {
 
         {/* Manual laps */}
         {laps.length > 0 ? (
-          <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+          <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
             <div className="mb-4 flex items-baseline gap-2">
-              <span className="text-sm font-medium text-[#ededed]">
+              <span className="text-sm font-medium text-ink-primary">
                 Manuelle Runden-Marker
               </span>
-              <span className="font-mono text-xs tabular-nums text-[#85858b]">
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
                 {laps.length}
               </span>
             </div>
@@ -553,11 +553,11 @@ export function HistoryView() {
               {laps.map((lap) => (
                 <div
                   key={lap.index}
-                  className="rounded-lg border border-[#ededed]/[0.08] bg-[#141415] px-3 py-2 font-mono text-xs tabular-nums"
+                  className="rounded-lg border border-ink-primary/8 bg-surface-canvas px-3 py-2 font-mono text-xs tabular-nums"
                 >
-                  <span className="text-[#ededed]">Lap {lap.index}</span>
-                  <span className="mx-2 text-[#ededed]/20">·</span>
-                  <span className="text-[#85858b]">
+                  <span className="text-ink-primary">Lap {lap.index}</span>
+                  <span className="mx-2 text-ink-primary/20">·</span>
+                  <span className="text-ink-muted">
                     {formatDuration(lap.elapsedSec)}
                   </span>
                 </div>
@@ -571,12 +571,12 @@ export function HistoryView() {
 
   // Overview View
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="mx-auto max-w-360 space-y-6">
       <div>
-        <h1 className="text-[28px] leading-[1.15] font-medium text-[#ededed]">
+        <h1 className="text-[28px] leading-[1.15] font-medium text-ink-primary">
           Historie
         </h1>
-        <p className="mt-1 text-sm text-[#a1a1a6]">
+        <p className="mt-1 text-sm text-ink-secondary">
           Power-Duration-Curve, Einheiten und FTP-Verlauf
         </p>
       </div>
@@ -591,7 +591,7 @@ export function HistoryView() {
         <StatCard
           label="Aktuelle FTP"
           value={`${ftpWatts} W`}
-          accent="text-[#eab308]"
+          accent="text-accent"
         />
       </div>
 
@@ -602,7 +602,7 @@ export function HistoryView() {
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
             exportStatus.type === "error"
               ? "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#f3a3a6]"
-              : "border-[#ededed]/[0.08] bg-[#19191b] text-[#ededed]"
+              : "border-ink-primary/8 bg-surface-card text-ink-primary"
           }`}
         >
           <span className="inline-flex min-w-0 items-center gap-2 truncate">
@@ -614,7 +614,7 @@ export function HistoryView() {
           <button
             type="button"
             onClick={() => setExportStatus(null)}
-            className="ml-3 h-7 rounded-[6px] px-2 text-xs text-[#a1a1a6] hover:bg-[#232325] hover:text-[#ededed]"
+            className="ml-3 h-7 rounded-md px-2 text-xs text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary"
           >
             Schliessen
           </button>
@@ -623,23 +623,23 @@ export function HistoryView() {
 
       {/* Asymmetric data row: Main PDC chart + narrow FTP history */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 xl:col-span-8">
+        <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm font-medium text-[#ededed]">
+            <div className="text-sm font-medium text-ink-primary">
               Power-Duration-Curve
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] p-1 text-xs">
+              <div className="flex rounded-lg border border-ink-primary/8 bg-surface-sunken p-1 text-xs">
                 {(["30d", "90d", "all"] as TimeframeKey[]).map((key) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setTimeframe(key)}
-                    className={`rounded-[4px] px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`rounded-sm px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
                       timeframe === key
-                        ? "bg-[#232325] text-[#ededed]"
-                        : "text-[#a1a1a6] hover:text-[#ededed]"
+                        ? "bg-surface-elevated text-ink-primary"
+                        : "text-ink-secondary hover:text-ink-primary"
                     }`}
                   >
                     {TIMEFRAME_LABELS[key]}
@@ -661,18 +661,18 @@ export function HistoryView() {
           />
         </section>
 
-        <section className="flex flex-col rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 xl:col-span-4">
+        <section className="flex flex-col rounded-2xl border border-ink-primary/8 bg-surface-card p-6 xl:col-span-4">
           <div className="mb-4 flex items-baseline justify-between gap-2">
-            <span className="text-sm font-medium text-[#ededed]">
+            <span className="text-sm font-medium text-ink-primary">
               FTP-Verlauf
             </span>
-            <span className="font-mono text-xs tabular-nums text-[#85858b]">
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
               {ftpHistory.length}
             </span>
           </div>
 
           {ftpHistory.length === 0 ? (
-            <div className="text-xs text-[#85858b]">
+            <div className="text-xs text-ink-muted">
               Noch keine FTP-Einträge vorhanden
             </div>
           ) : (
@@ -680,21 +680,21 @@ export function HistoryView() {
               {ftpHistory.length >= 2 ? (
                 <FtpSparkline entries={ftpHistory} />
               ) : null}
-              <div className="max-h-60 divide-y divide-[#ededed]/[0.06] overflow-y-auto">
+              <div className="max-h-60 divide-y divide-ink-primary/6 overflow-y-auto">
                 {ftpHistory.map((entry) => (
                   <div
                     key={entry.id}
                     className="flex items-center justify-between gap-3 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-mono tabular-nums text-[#a1a1a6]">
+                      <div className="truncate font-mono tabular-nums text-ink-secondary">
                         {new Date(entry.recordedAt).toLocaleDateString("de-CH")}
                       </div>
-                      <div className="text-[#85858b]">
+                      <div className="text-ink-muted">
                         {FTP_SOURCE_LABELS[entry.source] ?? entry.source}
                       </div>
                     </div>
-                    <span className="font-mono text-sm font-medium tabular-nums text-[#ededed]">
+                    <span className="font-mono text-sm font-medium tabular-nums text-ink-primary">
                       {entry.ftpWatts} W
                     </span>
                   </div>
@@ -706,54 +706,54 @@ export function HistoryView() {
       </div>
 
       {/* Sessions list */}
-      <section className="rounded-2xl border border-[#ededed]/[0.08] bg-[#19191b] p-6">
+      <section className="rounded-2xl border border-ink-primary/8 bg-surface-card p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-2">
-            <span className="text-sm font-medium text-[#ededed]">
+            <span className="text-sm font-medium text-ink-primary">
               Absolvierte Einheiten
             </span>
-            <span className="font-mono text-xs tabular-nums text-[#85858b]">
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
               {filteredSessions.length}
             </span>
           </div>
 
           {sessions.length > 0 ? (
-            <label className="flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/35 bg-[#141415] px-2.5 text-xs text-[#a1a1a6]">
-              <Search strokeWidth={1.5} className="h-4 w-4" />
+            <label className="flex h-8 items-center gap-2 rounded-lg border border-ink-primary/35 bg-surface-canvas px-2.5 text-xs text-ink-secondary">
+              <Search strokeWidth={1.5} className="size-4" />
               <input
                 type="text"
                 aria-label="Einheiten durchsuchen"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Suchen"
-                className="w-40 bg-transparent text-[#ededed] placeholder:text-[#85858b]"
+                className="w-40 bg-transparent text-ink-primary placeholder:text-ink-muted"
               />
             </label>
           ) : null}
         </div>
 
         {sessions.length === 0 ? (
-          <div className="space-y-4 rounded-xl border border-dashed border-[#ededed]/[0.14] py-12 text-center">
-            <div className="text-sm text-[#a1a1a6]">
+          <div className="space-y-4 rounded-xl border border-dashed border-ink-primary/[0.14] py-12 text-center">
+            <div className="text-sm text-ink-secondary">
               Noch keine Einheiten aufgezeichnet. Starte ein Workout, um deine
               Leistung im 1-Hz-Raster zu analysieren.
             </div>
             <button
               type="button"
               onClick={() => setActiveView("workouts")}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#ededed] px-4 text-xs font-medium text-[#0f0f10] transition-[background-color] duration-150 hover:bg-white"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink-primary px-4 text-xs font-medium text-surface-sunken transition-[background-color] duration-150 hover:bg-white"
             >
               <span>Zu den Workouts</span>
             </button>
           </div>
         ) : filteredSessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#ededed]/[0.1] py-10 text-center text-xs text-[#85858b]">
+          <div className="rounded-xl border border-dashed border-ink-primary/10 py-10 text-center text-xs text-ink-muted">
             Keine Einheit passt zu „{searchQuery}“
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#ededed]/[0.08] text-xs text-[#85858b]">
+              <thead className="border-b border-ink-primary/8 text-xs text-ink-muted">
                 <tr>
                   <th className="py-2 pr-4 font-normal">Einheit</th>
                   <th className="py-2 pr-3 text-right font-normal">Dauer</th>
@@ -768,7 +768,7 @@ export function HistoryView() {
               </thead>
               <tbody
                 data-nav-zone="history-list"
-                className="divide-y divide-[#ededed]/[0.06]"
+                className="divide-y divide-ink-primary/6"
               >
                 {filteredSessions.map((session) => (
                   <tr
@@ -789,29 +789,29 @@ export function HistoryView() {
                         setSelectedSessionId(session.id);
                       }
                     }}
-                    className="cursor-pointer transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#232325]/70"
+                    className="cursor-pointer transition-colors duration-150 ease-ui hover:bg-surface-elevated/70"
                   >
                     <td className="py-3 pr-4">
-                      <div className="flex items-center gap-1.5 font-medium text-[#ededed]">
+                      <div className="flex items-center gap-1.5 font-medium text-ink-primary">
                         <span>{session.title}</span>
                         <ChevronRight
                           strokeWidth={1.5}
-                          className="h-4 w-4 text-[#85858b]"
+                          className="size-4 text-ink-muted"
                         />
                       </div>
-                      <div className="mt-0.5 font-mono text-xs tabular-nums text-[#85858b]">
+                      <div className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">
                         {new Date(session.startedAt).toLocaleString("de-CH")}
                       </div>
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                       {formatDuration(session.durationSec)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono font-medium tabular-nums text-[#ededed]">
+                    <td className="py-3 pr-3 text-right font-mono font-medium tabular-nums text-ink-primary">
                       {session.avgPower !== null
                         ? `${Math.round(session.avgPower)} W`
                         : "—"}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#eab308]">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-accent">
                       {session.maxPower1s !== null
                         ? `${Math.round(session.maxPower1s)} / ${
                             session.maxPower5s !== null
@@ -824,12 +824,12 @@ export function HistoryView() {
                           }`
                         : "—"}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                       {session.avgHr !== null
                         ? `${Math.round(session.avgHr)} BPM`
                         : "—"}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#a1a1a6]">
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-ink-secondary">
                       {session.fatigueIndexPct !== null
                         ? `${session.fatigueIndexPct.toFixed(1)} %`
                         : "—"}
@@ -843,10 +843,10 @@ export function HistoryView() {
                           type="button"
                           disabled={exportingId === session.id}
                           onClick={(e) => void handleExportFit(session.id, e)}
-                          className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[#ededed]/[0.08] bg-[#141415] px-2 font-mono text-xs text-[#ededed] transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.18] hover:bg-[#232325] disabled:opacity-50"
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-ink-primary/8 bg-surface-canvas px-2 font-mono text-xs text-ink-primary transition-[border-color,background-color] duration-150 ease-ui hover:border-ink-primary/18 hover:bg-surface-elevated disabled:opacity-50"
                           title="Als .fit exportieren"
                         >
-                          <Download strokeWidth={1.5} className="h-4 w-4 text-[#85858b]" />
+                          <Download strokeWidth={1.5} className="size-4 text-ink-muted" />
                           <span>.fit</span>
                         </button>
                         {confirmDeleteId === session.id ? (
@@ -854,14 +854,14 @@ export function HistoryView() {
                             <button
                               type="button"
                               onClick={() => void handleDeleteSession(session.id)}
-                              className="h-7 rounded-[6px] bg-[#c62a2f] px-2.5 text-xs font-medium text-white hover:opacity-90"
+                              className="h-7 rounded-md bg-danger px-2.5 text-xs font-medium text-white hover:opacity-90"
                             >
                               Löschen
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="h-7 rounded-[6px] bg-[#232325] px-2.5 text-xs text-[#ededed] hover:bg-[#2c2c2f]"
+                              className="h-7 rounded-md bg-surface-elevated px-2.5 text-xs text-ink-primary hover:bg-[#2c2c2f]"
                             >
                               Abbrechen
                             </button>
@@ -871,10 +871,10 @@ export function HistoryView() {
                             type="button"
                             aria-label={`Einheit ${session.title} löschen`}
                             onClick={() => setConfirmDeleteId(session.id)}
-                            className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#ededed]/[0.1] bg-[#141415] text-[#a1a1a6] transition-[border-color,color] duration-150 ease-(--ease-ui) hover:border-[#e5484d]/45 hover:text-[#f3a3a6]"
+                            className="flex size-7 items-center justify-center rounded-md border border-ink-primary/10 bg-surface-canvas text-ink-secondary transition-[border-color,color] duration-150 ease-ui hover:border-[#e5484d]/45 hover:text-[#f3a3a6]"
                             title="Einheit löschen"
                           >
-                            <Trash2 strokeWidth={1.5} className="h-4 w-4" />
+                            <Trash2 strokeWidth={1.5} className="size-4" />
                           </button>
                         )}
                       </div>
@@ -898,14 +898,14 @@ function UnitToggle({
   onChange: (next: PdcUnit) => void;
 }) {
   return (
-    <div className="flex rounded-lg border border-[#ededed]/[0.08] bg-[#0f0f10] p-1 text-xs">
+    <div className="flex rounded-lg border border-ink-primary/8 bg-surface-sunken p-1 text-xs">
       <button
         type="button"
         onClick={() => onChange("watts")}
-        className={`rounded-[4px] px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`rounded-sm px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
           unit === "watts"
-            ? "bg-[#232325] text-[#ededed]"
-            : "text-[#a1a1a6] hover:text-[#ededed]"
+            ? "bg-surface-elevated text-ink-primary"
+            : "text-ink-secondary hover:text-ink-primary"
         }`}
       >
         Watt
@@ -913,10 +913,10 @@ function UnitToggle({
       <button
         type="button"
         onClick={() => onChange("wkg")}
-        className={`rounded-[4px] px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`rounded-sm px-2.5 py-1 font-medium transition-[background-color,color] duration-150 ease-ui ${
           unit === "wkg"
-            ? "bg-[#232325] text-[#ededed]"
-            : "text-[#a1a1a6] hover:text-[#ededed]"
+            ? "bg-surface-elevated text-ink-primary"
+            : "text-ink-secondary hover:text-ink-primary"
         }`}
       >
         W/kg
@@ -928,15 +928,15 @@ function UnitToggle({
 function StatCard({
   label,
   value,
-  accent = "text-[#ededed]",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-5">
-      <div className="text-xs text-[#85858b]">{label}</div>
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-card p-5">
+      <div className="text-xs text-ink-muted">{label}</div>
       <div
         className={`mt-2 font-mono text-[28px] leading-none font-medium tabular-nums ${accent}`}
       >
@@ -949,15 +949,15 @@ function StatCard({
 function KpiCard({
   label,
   value,
-  accent = "text-[#ededed]",
+  accent = "text-ink-primary",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-4">
-      <div className="text-xs text-[#85858b]">{label}</div>
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-card p-4">
+      <div className="text-xs text-ink-muted">{label}</div>
       <div
         className={`mt-1.5 font-mono text-xl leading-none font-medium tabular-nums ${accent}`}
       >
@@ -990,7 +990,7 @@ function FtpSparkline({ entries }: { entries: FtpHistoryRecord[] }) {
     .join(" ");
 
   return (
-    <div className="rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] p-3">
+    <div className="rounded-xl border border-ink-primary/8 bg-surface-sunken p-3">
       <svg viewBox={`0 0 ${w} ${h}`} className="h-28 w-full">
         {[0, 0.5, 1].map((t) => {
           const y = padY + t * (h - padY * 2);
@@ -1028,7 +1028,7 @@ function FtpSparkline({ entries }: { entries: FtpHistoryRecord[] }) {
               x={p.x}
               y={p.y - 8}
               textAnchor="middle"
-              className="fill-[#ededed] font-mono text-[12px] font-medium tabular-nums"
+              className="fill-ink-primary font-mono text-[12px] font-medium tabular-nums"
             >
               {p.entry.ftpWatts}
             </text>

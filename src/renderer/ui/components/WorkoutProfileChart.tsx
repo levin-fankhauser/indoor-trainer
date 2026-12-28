@@ -155,7 +155,7 @@ export function WorkoutProfileChart({
 
   return (
     <div
-      className={`w-full overflow-hidden rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] ${
+      className={`w-full overflow-hidden rounded-xl border border-ink-primary/8 bg-surface-sunken ${
         compact ? "p-2" : "p-3"
       }`}
     >
@@ -163,7 +163,7 @@ export function WorkoutProfileChart({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          className="block h-full w-full"
+          className="block size-full"
           role="img"
           aria-label="Workout-Intensitätsprofil"
         >
@@ -259,13 +259,13 @@ export function WorkoutProfileChart({
         {!compact ? (
           <>
             <span
-              className="pointer-events-none absolute left-1 -translate-y-full pb-1 font-mono text-xs tabular-nums text-[#85858b]"
+              className="pointer-events-none absolute left-1 -translate-y-full pb-1 font-mono text-xs tabular-nums text-ink-muted"
               style={{ top: `${ftpTopPct}%` }}
             >
               100 % FTP ({safeFtp} W)
             </span>
             {maxLivePct > 160 ? (
-              <span className="pointer-events-none absolute top-1 right-1 rounded-[4px] bg-[#0f0f10]/85 px-2 py-0.5 font-mono text-xs tabular-nums text-[#85858b]">
+              <span className="pointer-events-none absolute top-1 right-1 rounded-sm bg-surface-sunken/85 px-2 py-0.5 font-mono text-xs tabular-nums text-ink-muted">
                 Skala bis {scaleMaxWatts} W
               </span>
             ) : null}

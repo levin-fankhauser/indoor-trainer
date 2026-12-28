@@ -31,12 +31,12 @@ export function ActionFeedbackPill() {
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-[6px] border border-[#ededed]/[0.1] bg-[#19191b] px-2 py-1 text-xs text-[#ededed]"
+      className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-md border border-ink-primary/10 bg-surface-card px-2 py-1 text-xs text-ink-primary"
     >
-      <span className="font-mono text-[#a1a1a6]">
+      <span className="font-mono text-ink-secondary">
         {lastActionFeedback.inputLabel}
       </span>
-      <span className="text-[#85858b]" aria-hidden="true">
+      <span className="text-ink-muted" aria-hidden="true">
         →
       </span>
       <span className="truncate">{lastActionFeedback.label}</span>
@@ -223,17 +223,17 @@ export function HeaderDeviceStatus() {
         <div
           role="region"
           aria-label="Gerätestatus"
-          className="absolute top-10 right-0 z-30 w-64 rounded-xl border border-[#ededed]/[0.14] bg-[#19191b] p-3 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+          className="absolute top-10 right-0 z-30 w-64 rounded-xl border border-ink-primary/[0.14] bg-surface-card p-3 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
         >
-          <div className="border-b border-[#ededed]/[0.08] pb-2.5">
-            <div className="text-xs text-[#a1a1a6]">
+          <div className="border-b border-ink-primary/8 pb-2.5">
+            <div className="text-xs text-ink-secondary">
               {openMenu === "trainer"
                 ? "Smart-Trainer (FTMS)"
                 : openMenu === "ride"
                   ? "Zwift Ride Controller"
                   : "Herzfrequenzsensor"}
             </div>
-            <div className="mt-1 truncate text-sm font-medium text-[#ededed]">
+            <div className="mt-1 truncate text-sm font-medium text-ink-primary">
               {openMenu === "trainer"
                 ? trainer.deviceName || "FTMS Trainer"
                 : openMenu === "ride"
@@ -241,7 +241,7 @@ export function HeaderDeviceStatus() {
                   : hr.deviceName || "HR-Sensor"}
             </div>
             {openMenu === "ride" ? (
-              <div className="mt-1 font-mono text-xs tabular-nums text-[#a1a1a6]">
+              <div className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
                 {rideRole === "master"
                   ? "Links (Master)"
                   : rideRole === "slave"
@@ -250,7 +250,7 @@ export function HeaderDeviceStatus() {
                 {rideBatteryPct !== null ? ` · Akku ${rideBatteryPct} %` : ""}
               </div>
             ) : openMenu === "hr" && hrBpm !== null ? (
-              <div className="mt-1 font-mono text-xs tabular-nums text-[#a1a1a6]">
+              <div className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
                 Aktuell {hrBpm} BPM
               </div>
             ) : null}
@@ -271,14 +271,14 @@ export function HeaderDeviceStatus() {
                       ? handleSwitchDevice("trainer")
                       : handleDisconnect("trainer")
                   }
-                  className="h-8 flex-1 rounded-lg bg-[#c62a2f] px-3 text-xs font-medium text-white transition-opacity duration-150 hover:opacity-90"
+                  className="h-8 flex-1 rounded-lg bg-danger px-3 text-xs font-medium text-white transition-opacity duration-150 hover:opacity-90"
                 >
                   {confirmAction === "switch" ? "Ja, wechseln" : "Ja, trennen"}
                 </button>
                 <button
                   type="button"
                   onClick={closeMenu}
-                  className="h-8 flex-1 rounded-lg border border-[#ededed]/[0.14] bg-[#232325] px-3 text-xs font-medium text-[#ededed] hover:bg-[#2c2c2f]"
+                  className="h-8 flex-1 rounded-lg border border-ink-primary/[0.14] bg-surface-elevated px-3 text-xs font-medium text-ink-primary hover:bg-[#2c2c2f]"
                 >
                   Abbrechen
                 </button>
@@ -289,9 +289,9 @@ export function HeaderDeviceStatus() {
               <button
                 type="button"
                 onClick={() => handleSwitchDevice(openMenu)}
-                className="flex h-8 w-full items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-3 text-xs font-medium text-[#ededed] transition-[border-color] duration-150 hover:border-[#ededed]/[0.2]"
+                className="flex h-8 w-full items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[border-color] duration-150 hover:border-ink-primary/20"
               >
-                <RefreshCw strokeWidth={1.5} className="h-3.5 w-3.5 text-[#a1a1a6]" />
+                <RefreshCw strokeWidth={1.5} className="size-3.5 text-ink-secondary" />
                 <span>Anderes Gerät wählen</span>
               </button>
               <button
@@ -299,7 +299,7 @@ export function HeaderDeviceStatus() {
                 onClick={() => handleDisconnect(openMenu)}
                 className="flex h-8 w-full items-center gap-2 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 text-xs font-medium text-[#f3a3a6] transition-[background-color] duration-150 hover:bg-[#e5484d]/20"
               >
-                <Power strokeWidth={1.5} className="h-3.5 w-3.5" />
+                <Power strokeWidth={1.5} className="size-3.5" />
                 <span>Trennen</span>
               </button>
             </div>
@@ -339,7 +339,7 @@ function DeviceChip({
       type="button"
       onClick={onClick}
       aria-expanded={status === "connected" ? expanded : undefined}
-      className="flex h-8 items-center gap-2 rounded-lg border border-[#ededed]/[0.1] bg-[#19191b] px-3 text-xs transition-[background-color,border-color] duration-150 ease-(--ease-ui) hover:border-[#ededed]/[0.2] hover:bg-[#232325]"
+      className="flex h-8 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-card px-3 text-xs transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/20 hover:bg-surface-elevated"
       title={
         status === "connected"
           ? `${label} verwalten`
@@ -347,9 +347,9 @@ function DeviceChip({
       }
     >
       <StatusDot tone={tone} />
-      <Icon strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[#a1a1a6]" />
-      <span className="font-medium text-[#ededed]">{label}</span>
-      <span className="hidden max-w-28 truncate font-mono text-xs text-[#a1a1a6] xl:inline">
+      <Icon strokeWidth={1.5} className="size-4 shrink-0 text-ink-secondary" />
+      <span className="font-medium text-ink-primary">{label}</span>
+      <span className="hidden max-w-28 truncate font-mono text-xs text-ink-secondary xl:inline">
         {detail}
       </span>
     </button>

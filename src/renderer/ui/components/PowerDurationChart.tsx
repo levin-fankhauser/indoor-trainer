@@ -212,11 +212,11 @@ export function PowerDurationChart({
   return (
     <div className="space-y-4">
       {!hasAnyData ? (
-        <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-[#ededed]/[0.1] bg-[#0f0f10] text-xs text-[#85858b]">
+        <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-ink-primary/10 bg-surface-sunken text-xs text-ink-muted">
           Noch keine Leistungsdaten für die Power-Duration-Curve vorhanden
         </div>
       ) : (
-        <div className="relative rounded-xl border border-[#ededed]/[0.08] bg-[#0f0f10] p-3">
+        <div className="relative rounded-xl border border-ink-primary/8 bg-surface-sunken p-3">
           <svg
             viewBox={`0 0 ${viewW} ${height}`}
             className="h-auto w-full select-none overflow-visible"
@@ -257,7 +257,7 @@ export function PowerDurationChart({
               x={(focusX1 + focusX2) / 2}
               y={padT - 10}
               textAnchor="middle"
-              className="fill-[#eab308]/90 font-mono text-[12px]"
+              className="fill-accent/90 font-mono text-[12px]"
             >
               Radball-Fokus (5 s – 7 min)
             </text>
@@ -279,7 +279,7 @@ export function PowerDurationChart({
                     x={padL - 8}
                     y={y + 3.5}
                     textAnchor="end"
-                    className="fill-[#85858b] font-mono text-[12px] tabular-nums"
+                    className="fill-ink-muted font-mono text-[12px] tabular-nums"
                   >
                     {unit === "wkg" ? tick.toFixed(0) : tick}
                   </text>
@@ -292,7 +292,7 @@ export function PowerDurationChart({
               x={padL - 8}
               y={padT - 10}
               textAnchor="end"
-              className="fill-[#85858b] font-mono text-[12px]"
+              className="fill-ink-muted font-mono text-[12px]"
             >
               {unit === "wkg" ? "W/kg" : "W"}
             </text>
@@ -315,7 +315,7 @@ export function PowerDurationChart({
                     y={padT + chartH + 18}
                     textAnchor="middle"
                     className={`font-mono text-[12px] tabular-nums ${
-                      inFocus ? "fill-[#a1a1a6]" : "fill-[#85858b]"
+                      inFocus ? "fill-ink-secondary" : "fill-ink-muted"
                     }`}
                   >
                     {DURATION_LABELS[sec] ?? `${sec} s`}
@@ -416,23 +416,23 @@ export function PowerDurationChart({
           </svg>
 
           {/* Legend & hover bar */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#ededed]/[0.08] px-1 pt-3 text-xs">
-            <div className="flex flex-wrap items-center gap-4 text-[#85858b]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/8 px-1 pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-4 text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#eab308]" />
+                <span className="size-1.5 rounded-full bg-accent" />
                 {primaryLabel}
               </span>
               {referencePdc && refPoints.length > 0 ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-3.5 border-t border-dashed border-[#4cc38a]" />
+                  <span className="inline-block h-0.5 w-3.5 border-t border-dashed border-positive" />
                   {referenceLabel}
                 </span>
               ) : null}
             </div>
 
             {activeSec !== null ? (
-              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[#ededed]">
-                <span className="text-[#eab308]">
+              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-ink-primary">
+                <span className="text-accent">
                   {DURATION_LABELS[activeSec] ?? `${activeSec} s`}
                 </span>
                 {activePrimaryW !== undefined ? (
@@ -440,25 +440,25 @@ export function PowerDurationChart({
                     <span className="font-medium">
                       {formatVal(activePrimaryW)}
                     </span>
-                    <span className="text-[#85858b]">
+                    <span className="text-ink-muted">
                       {Math.round((activePrimaryW / safeFtp) * 100)} % FTP
                     </span>
                   </>
                 ) : null}
                 {activeRefW !== undefined ? (
-                  <span className="text-[#4cc38a]">
+                  <span className="text-positive">
                     Best {formatVal(activeRefW)}
                   </span>
                 ) : null}
                 {activeMeta ? (
-                  <span className="max-w-[200px] truncate text-[#85858b]">
+                  <span className="max-w-50 truncate text-ink-muted">
                     · {activeMeta.sessionTitle} (
                     {new Date(activeMeta.startedAt).toLocaleDateString("de-CH")})
                   </span>
                 ) : null}
               </div>
             ) : (
-              <span className="text-[#85858b]">
+              <span className="text-ink-muted">
                 Punkt fokussieren für Einzelwerte
               </span>
             )}
@@ -467,7 +467,7 @@ export function PowerDurationChart({
       )}
 
       {showMilestones ? (
-        <div className="grid grid-cols-2 gap-4 border-t border-[#ededed]/[0.08] pt-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 border-t border-ink-primary/8 pt-4 sm:grid-cols-4">
           {MILESTONES.map((m) => {
             const w = primaryPdc[String(m.sec)];
             const refW = referencePdc?.[String(m.sec)];
@@ -479,18 +479,18 @@ export function PowerDurationChart({
 
             return (
               <div key={m.sec}>
-                <div className="flex items-center justify-between gap-2 text-xs text-[#85858b]">
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                   <span>
                     {m.label} · {m.sub}
                   </span>
                   {isPr ? (
-                    <span className="font-mono text-[#4cc38a]">Bestwert</span>
+                    <span className="font-mono text-positive">Bestwert</span>
                   ) : null}
                 </div>
-                <div className="mt-1 font-mono text-lg leading-none font-medium tabular-nums text-[#ededed]">
+                <div className="mt-1 font-mono text-lg leading-none font-medium tabular-nums text-ink-primary">
                   {typeof w === "number" ? formatVal(w) : "—"}
                 </div>
-                <div className="mt-1 truncate font-mono text-xs tabular-nums text-[#85858b]">
+                <div className="mt-1 truncate font-mono text-xs tabular-nums text-ink-muted">
                   {typeof w === "number"
                     ? unit === "wkg"
                       ? `${Math.round(w)} W · ${Math.round((w / safeFtp) * 100)} % FTP`
