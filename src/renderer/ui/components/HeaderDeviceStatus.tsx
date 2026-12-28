@@ -142,7 +142,10 @@ export function HeaderDeviceStatus() {
   };
 
   return (
-    <div ref={containerRef} className="relative flex shrink-0 items-center gap-2">
+    <div
+      ref={containerRef}
+      className="app-no-drag relative flex shrink-0 items-center gap-2"
+    >
       <DeviceChip
         icon={Bluetooth}
         label="Trainer"

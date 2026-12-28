@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { BleBridgeApi, BleDeviceInfo, DbApi, ExportApi } from "@shared/types";
+import type {
+  AppInfoApi,
+  BleBridgeApi,
+  BleDeviceInfo,
+  DbApi,
+  ExportApi,
+} from "@shared/types";
 
 // Keep channel literals inline so preload runs cleanly with sandbox: true.
 const bleBridge: BleBridgeApi = {
@@ -72,6 +78,11 @@ const exportApi: ExportApi = {
     ipcRenderer.invoke("workout:save-zwo", suggestedFileName, zwoContent),
 };
 
+const appInfo: AppInfoApi = {
+  platform: process.platform,
+};
+
 contextBridge.exposeInMainWorld("bleBridge", bleBridge);
 contextBridge.exposeInMainWorld("dbApi", dbApi);
 contextBridge.exposeInMainWorld("exportApi", exportApi);
+contextBridge.exposeInMainWorld("appInfo", appInfo);

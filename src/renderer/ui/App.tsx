@@ -898,35 +898,54 @@ export function App() {
       dismissedErrors[entry.key] !== entry.slot.error,
   );
 
+  const platform =
+    typeof window !== "undefined" ? (window.appInfo?.platform ?? "") : "";
+  const isMac = platform === "darwin";
+  const isWin = platform === "win32";
+  const cockpitBannerInset = hideCockpitChrome
+    ? isMac
+      ? "pl-22"
+      : isWin
+        ? "pr-40"
+        : ""
+    : "";
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-surface-canvas text-ink-primary">
       {!hideCockpitChrome ? (
         <aside className="flex w-52 shrink-0 flex-col border-r border-ink-primary/8 bg-surface-sunken lg:w-60">
-          <div className="flex h-14 items-center gap-2.5 border-b border-ink-primary/8 px-4">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <circle
-                cx="9"
-                cy="9"
-                r="7.25"
-                stroke="#eab308"
-                strokeWidth="1.5"
-              />
-              <circle cx="9" cy="9" r="2.25" fill="#eab308" />
-            </svg>
-            <span className="truncate text-[16px] leading-none font-medium text-ink-primary">
-              Radball Trainer
-            </span>
-          </div>
+          {isMac ? (
+            <div className="app-drag h-14 shrink-0" aria-hidden="true" />
+          ) : (
+            <div className="app-drag flex h-14 shrink-0 items-center gap-2.5 border-b border-ink-primary/8 px-4">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <circle
+                  cx="9"
+                  cy="9"
+                  r="7.25"
+                  stroke="#eab308"
+                  strokeWidth="1.5"
+                />
+                <circle cx="9" cy="9" r="2.25" fill="#eab308" />
+              </svg>
+              <span className="truncate text-[16px] leading-none font-medium text-ink-primary">
+                Radball Trainer
+              </span>
+            </div>
+          )}
 
-          <nav className="flex-1 p-3" aria-label="Hauptnavigation">
-            <div className="px-3 pt-3 pb-2 text-xs text-ink-muted">
+          <nav
+            className={`flex-1 px-3 pb-3 ${isMac ? "" : "pt-2"}`}
+            aria-label="Hauptnavigation"
+          >
+            <div className="px-3 pt-1 pb-2 text-xs text-ink-muted">
               Navigation
             </div>
             <div className="space-y-1">
@@ -1004,7 +1023,11 @@ export function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!hideCockpitChrome ? (
-          <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-ink-primary/8 bg-surface-canvas px-6">
+          <header
+            className={`app-drag flex h-14 shrink-0 items-center justify-between gap-4 border-b border-ink-primary/8 bg-surface-canvas px-6 ${
+              isWin ? "pr-40" : ""
+            }`}
+          >
             <div className="flex min-w-0 items-center gap-3">
               <span className="shrink-0 text-sm font-medium text-ink-secondary">
                 {NAV_ITEMS.find((item) => item.id === activeView)?.label}
@@ -1019,7 +1042,7 @@ export function App() {
         {activeBleError ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/35 bg-[#e5484d]/10 px-6 py-2.5 text-xs text-[#f3a3a6]"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/35 bg-[#e5484d]/10 px-6 py-2.5 text-xs text-[#f3a3a6] ${cockpitBannerInset}`}
           >
             <div className="flex min-w-0 items-center gap-2">
               <AlertTriangle
@@ -1069,7 +1092,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary ${cockpitBannerInset}`}
           >
             <div className="flex items-center gap-2">
               <BluetoothSearching
@@ -1101,7 +1124,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/8 bg-surface-card px-6 py-3 text-xs text-ink-primary ${cockpitBannerInset}`}
           >
             <div className="flex items-center gap-2">
               <AlertTriangle
@@ -1129,7 +1152,7 @@ export function App() {
         {trainerDisconnectedDuringWorkout && isWorkoutActive && !pauseOverlayOpen ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/30 bg-[#e5484d]/10 px-6 py-3 text-xs text-[#f3a3a6]"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/30 bg-[#e5484d]/10 px-6 py-3 text-xs text-[#f3a3a6] ${cockpitBannerInset}`}
           >
             <div className="flex items-center gap-2">
               <AlertTriangle

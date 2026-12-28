@@ -241,6 +241,11 @@ export function LiveHudView() {
           : `Slope (${formattedGrade})`
       : `ERG · ${shifter.ergTargetWatts} W`;
 
+  const platform =
+    typeof window !== "undefined" ? (window.appInfo?.platform ?? "") : "";
+  const isMac = platform === "darwin";
+  const isWin = platform === "win32";
+
   return (
     <div
       className={`mx-auto flex flex-col ${
@@ -252,7 +257,13 @@ export function LiveHudView() {
       <h1 className="sr-only">Live HUD</h1>
 
       {/* Top status & mode strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2.5 ${
+          hudCompact
+            ? `app-drag ${isMac ? "pl-20" : isWin ? "pr-38" : ""}`
+            : ""
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex h-8 items-center gap-2 rounded-lg border border-ink-primary/10 bg-surface-card px-3 font-mono font-medium tabular-nums text-ink-primary">
             <StatusDot tone={modeTone} />

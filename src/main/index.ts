@@ -62,6 +62,22 @@ function createWindow(): BrowserWindow {
     minHeight: 640,
     backgroundColor: "#141415",
     title: "Radball Indoor Trainer",
+    ...(process.platform === "darwin"
+      ? {
+          titleBarStyle: "hiddenInset" as const,
+          trafficLightPosition: { x: 16, y: 22 },
+        }
+      : process.platform === "win32"
+        ? {
+            titleBarStyle: "hidden" as const,
+            titleBarOverlay: {
+              color: "#00000000",
+              symbolColor: "#ededed",
+              height: 55,
+            },
+            autoHideMenuBar: true,
+          }
+        : {}),
     webPreferences: {
       preload: path.join(__dirname, "../preload/index.js"),
       contextIsolation: true,

@@ -354,3 +354,7 @@ export interface ExportApi {
     zwoContent: string,
   ) => Promise<ExportWorkoutJsonResult>;
 }
+
+export interface AppInfoApi {
+  platform: string;
+}
