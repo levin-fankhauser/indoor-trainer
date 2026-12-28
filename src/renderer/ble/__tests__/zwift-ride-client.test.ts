@@ -3,6 +3,7 @@ import {
   decodePressedButtonIds,
   decodeZigZag32,
   detectControllerRole,
+  isFirmwareLockPacket,
   parseBatteryPacket,
   parseRideKeyPadStatus,
 } from "../zwift-ride-client";
@@ -79,5 +80,22 @@ describe("Zwift Ride protocol decoding", () => {
     // Field 2 = 85 => tag 0x10, value 0x55
     expect(parseBatteryPacket(new Uint8Array([0x10, 85]))).toBe(85);
     expect(parseBatteryPacket(new Uint8Array([0x10, 120]))).toBeNull();
+  });
+
+  it("detects 0xFF 0x05 0x00 firmware session-lock packets", () => {
+    const capturedLock = new Uint8Array([
+      0xff, 0x05, 0x00, 0xea, 0x05, 0x1f, 0x10, 0x01, 0x18, 0x84, 0x07, 0x20,
+      0x08, 0x28, 0x09, 0x30, 0x0d, 0x42, 0x12, 0x08, 0x01, 0x10, 0x08, 0x1a,
+      0x0c, 0x46, 0x31, 0x30, 0x37, 0x38, 0x32, 0x41, 0x45, 0x44, 0x35, 0x45,
+      0x33,
+    ]);
+    expect(isFirmwareLockPacket(capturedLock)).toBe(true);
+    expect(isFirmwareLockPacket(new Uint8Array([0xff, 0x05, 0x00]))).toBe(true);
+
+    expect(isFirmwareLockPacket(new Uint8Array([0xff, 0x03, 0x00]))).toBe(false);
+    expect(isFirmwareLockPacket(new Uint8Array([0xff, 0x04, 0x00]))).toBe(false);
+    expect(isFirmwareLockPacket(new Uint8Array([0xff, 0x05]))).toBe(false);
+    expect(isFirmwareLockPacket(new Uint8Array([0x23, 0x08, 0xff]))).toBe(false);
+    expect(isFirmwareLockPacket(new Uint8Array([0x15]))).toBe(false);
   });
 });

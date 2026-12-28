@@ -124,6 +124,7 @@ export function SettingsView() {
   const rideHandshake = useBleStore((s) => s.rideHandshake);
   const rideBatteryPct = useBleStore((s) => s.rideBatteryPct);
   const rideIdleCount = useBleStore((s) => s.rideIdleCount);
+  const rideFirmwareLocked = useBleStore((s) => s.rideFirmwareLocked);
   const ridePressedIds = useBleStore((s) => s.ridePressedIds);
   const rideAnalogLeft = useBleStore((s) => s.rideAnalogLeft);
   const rideAnalogRight = useBleStore((s) => s.rideAnalogRight);
@@ -532,9 +533,11 @@ export function SettingsView() {
                   : ["Vor dem Koppeln kurz Z-Taste drücken"]
               }
               hintWarning={
-                ride.status === "connected" && rideRole === null
-                  ? "Kurz beliebige Taste drücken, um Master zu speichern"
-                  : null
+                ride.status === "connected" && rideFirmwareLocked
+                  ? "Firmware-Sperre aktiv — hier trennen und kurz in ROUVY oder Zwift koppeln"
+                  : ride.status === "connected" && rideRole === null
+                    ? "Kurz beliebige Taste drücken, um Master zu speichern"
+                    : null
               }
               onConnect={() => deviceManager.connectRide()}
               onSwitch={() => deviceManager.connectRide({ manual: true })}

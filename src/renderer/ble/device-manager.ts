@@ -201,6 +201,9 @@ class DeviceManager {
       onIdle: (count) => {
         useBleStore.getState().setRideMeta({ rideIdleCount: count });
       },
+      onFirmwareLock: (locked) => {
+        useBleStore.getState().setRideMeta({ rideFirmwareLocked: locked });
+      },
       onRole: (role) => {
         const ble = useBleStore.getState();
         const deviceId = this.currentRideDeviceId;

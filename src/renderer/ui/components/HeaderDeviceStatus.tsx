@@ -51,6 +51,7 @@ export function HeaderDeviceStatus() {
   const hrBpm = useBleStore((s) => s.hrBpm);
   const rideRole = useBleStore((s) => s.rideRole);
   const rideBatteryPct = useBleStore((s) => s.rideBatteryPct);
+  const rideFirmwareLocked = useBleStore((s) => s.rideFirmwareLocked);
   const workoutStatus = useWorkoutStore((s) => s.status);
 
   const isWorkoutActive =
@@ -173,18 +174,25 @@ export function HeaderDeviceStatus() {
         icon={Gamepad2}
         label="Zwift Ride"
         status={ride.status}
+        toneOverride={
+          ride.status === "connected" && rideFirmwareLocked
+            ? "negative"
+            : undefined
+        }
         detail={
           ride.status === "connected"
-            ? [
-                rideRole === "master"
-                  ? "L (Master)"
-                  : rideRole === "slave"
-                    ? "R (Slave)"
-                    : "Taste drücken",
-                rideBatteryPct !== null ? `${rideBatteryPct} %` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")
+            ? rideFirmwareLocked
+              ? "Gesperrt"
+              : [
+                  rideRole === "master"
+                    ? "L (Master)"
+                    : rideRole === "slave"
+                      ? "R (Slave)"
+                      : "Taste drücken",
+                  rideBatteryPct !== null ? `${rideBatteryPct} %` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
             : ride.status === "scanning"
               ? "Scannt"
               : ride.status === "connecting"
@@ -244,14 +252,20 @@ export function HeaderDeviceStatus() {
                   : hr.deviceName || "HR-Sensor"}
             </div>
             {openMenu === "ride" ? (
-              <div className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
-                {rideRole === "master"
-                  ? "Links (Master)"
-                  : rideRole === "slave"
-                    ? "Rechts (Slave)"
-                    : "Taste drücken für Rolle"}
-                {rideBatteryPct !== null ? ` · Akku ${rideBatteryPct} %` : ""}
-              </div>
+              rideFirmwareLocked ? (
+                <div className="mt-1 text-xs text-danger-text">
+                  Firmware-Sperre aktiv (0xFF 05 00)
+                </div>
+              ) : (
+                <div className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
+                  {rideRole === "master"
+                    ? "Links (Master)"
+                    : rideRole === "slave"
+                      ? "Rechts (Slave)"
+                      : "Taste drücken für Rolle"}
+                  {rideBatteryPct !== null ? ` · Akku ${rideBatteryPct} %` : ""}
+                </div>
+              )
             ) : openMenu === "hr" && hrBpm !== null ? (
               <div className="mt-1 font-mono text-xs tabular-nums text-ink-secondary">
                 Aktuell {hrBpm} BPM
@@ -317,6 +331,7 @@ function DeviceChip({
   icon: Icon,
   label,
   status,
+  toneOverride,
   detail,
   expanded,
   onClick,
@@ -324,18 +339,20 @@ function DeviceChip({
   icon: typeof Bluetooth;
   label: string;
   status: BleConnectionState;
+  toneOverride?: StatusTone;
   detail: string;
   expanded: boolean;
   onClick: () => void;
 }) {
   const tone: StatusTone =
-    status === "connected"
+    toneOverride ??
+    (status === "connected"
       ? "positive"
       : status === "scanning" || status === "connecting"
         ? "accent"
         : status === "error"
           ? "negative"
-          : "neutral";
+          : "neutral");
 
   return (
     <button

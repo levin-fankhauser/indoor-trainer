@@ -75,6 +75,7 @@ export function App() {
   const trainer = useBleStore((s) => s.trainer);
   const ride = useBleStore((s) => s.ride);
   const hr = useBleStore((s) => s.hr);
+  const rideFirmwareLocked = useBleStore((s) => s.rideFirmwareLocked);
   const slaveBanner = useBleStore((s) => s.slaveBanner);
   const picker = useBleStore((s) => s.picker);
   const pickerVisible = picker.visible;
@@ -103,6 +104,13 @@ export function App() {
   const [dismissedErrors, setDismissedErrors] = useState<Record<string, string>>(
     {},
   );
+  const [dismissedFirmwareLock, setDismissedFirmwareLock] = useState(false);
+
+  useEffect(() => {
+    if (!rideFirmwareLocked) {
+      setDismissedFirmwareLock(false);
+    }
+  }, [rideFirmwareLocked]);
 
   const pauseMenuItems = useMemo(() => {
     if (confirmDiscard) {
@@ -1145,6 +1153,46 @@ export function App() {
                 className="h-8 rounded-lg border border-ink-primary/10 bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-[background-color,border-color] duration-150 ease-ui hover:border-ink-primary/18"
               >
                 Abbrechen
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {ride.status === "connected" &&
+        rideFirmwareLocked &&
+        !dismissedFirmwareLock ? (
+          <div
+            role="alert"
+            className={`flex flex-wrap items-center justify-between gap-3 border-b border-[#e5484d]/35 bg-[#e5484d]/10 px-6 py-2.5 text-xs text-[#f3a3a6] ${cockpitBannerInset}`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <AlertTriangle
+                strokeWidth={1.5}
+                className="size-4 shrink-0 text-danger-text"
+              />
+              <span className="min-w-0">
+                <span className="font-medium text-ink-primary">
+                  Zwift Ride Firmware-Sperre aktiv:
+                </span>{" "}
+                Controller hat den Tasten-Stream beendet. Kurz in ROUVY oder
+                der Zwift-App koppeln (vorher hier trennen).
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => deviceManager.disconnectRide()}
+                className="h-7 rounded-lg bg-ink-primary px-3 text-xs font-medium text-surface-sunken transition-[background-color] duration-150 hover:bg-white"
+              >
+                Trennen
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissedFirmwareLock(true)}
+                aria-label="Hinweis schliessen"
+                className="flex size-7 items-center justify-center rounded-lg text-[#f3a3a6] hover:bg-[#e5484d]/20 hover:text-ink-primary"
+              >
+                <X strokeWidth={1.5} className="size-4" />
               </button>
             </div>
           </div>

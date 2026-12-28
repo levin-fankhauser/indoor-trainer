@@ -98,6 +98,7 @@ interface BleState {
   rideHandshake: boolean;
   rideBatteryPct: number | null;
   rideIdleCount: number;
+  rideFirmwareLocked: boolean;
   ridePressedIds: DigitalButtonId[];
   rideAnalogLeft: number;
   rideAnalogRight: number;
@@ -142,7 +143,12 @@ interface BleState {
     partial: Partial<
       Pick<
         BleState,
-        "rideRole" | "rideHandshake" | "rideBatteryPct" | "rideIdleCount" | "slaveBanner"
+        | "rideRole"
+        | "rideHandshake"
+        | "rideBatteryPct"
+        | "rideIdleCount"
+        | "rideFirmwareLocked"
+        | "slaveBanner"
       >
     >,
   ) => void;
@@ -184,6 +190,7 @@ export const useBleStore = create<BleState>((set) => ({
   rideHandshake: false,
   rideBatteryPct: null,
   rideIdleCount: 0,
+  rideFirmwareLocked: false,
   ridePressedIds: [],
   rideAnalogLeft: 0,
   rideAnalogRight: 0,
@@ -275,6 +282,7 @@ export const useBleStore = create<BleState>((set) => ({
       rideHandshake: false,
       rideBatteryPct: null,
       rideIdleCount: 0,
+      rideFirmwareLocked: false,
       ridePressedIds: [],
       rideAnalogLeft: 0,
       rideAnalogRight: 0,

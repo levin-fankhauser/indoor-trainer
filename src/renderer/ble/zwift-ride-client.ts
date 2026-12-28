@@ -45,6 +45,7 @@ export interface ZwiftRideClientCallbacks {
   onIdle?: (count: number) => void;
   onBattery?: (pct: number) => void;
   onRole?: (role: ZwiftRideRole) => void;
+  onFirmwareLock?: (locked: boolean) => void;
   onLog?: (level: BleLogLevel, message: string) => void;
 }
 
@@ -237,6 +238,19 @@ export function detectControllerRole(
   return null;
 }
 
+/**
+ * Detects Zwift controller firmware session-lock packet (0xFF 0x05 0x00 ...),
+ * after which the controller stops emitting 0x23 button/lever events.
+ */
+export function isFirmwareLockPacket(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 3 &&
+    bytes[0] === ZWIFT_RIDE_OPCODES.SYSTEM_STATUS &&
+    bytes[1] === 0x05 &&
+    bytes[2] === 0x00
+  );
+}
+
 export class ZwiftRideClient {
   private readonly onState: (state: ZwiftRideState) => void;
   private readonly onStatus: (status: BleDeviceStatus) => void;
@@ -244,6 +258,7 @@ export class ZwiftRideClient {
   private readonly onIdle: (count: number) => void;
   private readonly onBattery: (pct: number) => void;
   private readonly onRole: (role: ZwiftRideRole) => void;
+  private readonly onFirmwareLock: (locked: boolean) => void;
   private readonly onLog: (level: BleLogLevel, message: string) => void;
 
   private device: BluetoothDevice | null = null;
@@ -258,6 +273,7 @@ export class ZwiftRideClient {
   private detectedRole: ZwiftRideRole | null = null;
   private baselineMap: number | null = null;
   private lastBatteryPct: number | null = null;
+  private firmwareLocked = false;
 
   private readonly onDisconnectedBound: () => void;
   private readonly onNotificationBound: (event: Event) => void;
@@ -269,6 +285,7 @@ export class ZwiftRideClient {
     this.onIdle = callbacks.onIdle ?? (() => {});
     this.onBattery = callbacks.onBattery ?? (() => {});
     this.onRole = callbacks.onRole ?? (() => {});
+    this.onFirmwareLock = callbacks.onFirmwareLock ?? (() => {});
     this.onLog = callbacks.onLog ?? (() => {});
 
     this.onDisconnectedBound = () => this.handleDisconnected();
@@ -296,6 +313,8 @@ export class ZwiftRideClient {
     this.detectedRole = null;
     this.baselineMap = null;
     this.lastBatteryPct = null;
+    this.firmwareLocked = false;
+    this.onFirmwareLock(false);
     this.subscribedChars = [];
 
     this.emitStatus("scanning", "Suche nach Zwift Ride...");
@@ -501,12 +520,33 @@ export class ZwiftRideClient {
 
     if (opcode === ZWIFT_RIDE_OPCODES.KEYPAD_STATUS) {
       this.handleKeyPadPacket(bytes.subarray(1), rawHex);
+      return;
     }
+
+    if (isFirmwareLockPacket(bytes)) {
+      this.firmwareLocked = true;
+      this.onFirmwareLock(true);
+      this.onLog(
+        "warn",
+        `[Ride RX 0xFF] Firmware-Sperre empfangen (${rawHex}) — Controller hat Tasten-Stream beendet.`,
+      );
+      return;
+    }
+
+    this.onLog(
+      "rx",
+      `[Ride RX 0x${opcode.toString(16).padStart(2, "0").toUpperCase()}] ${rawHex}`,
+    );
   }
 
   private handleKeyPadPacket(payloadBytes: Uint8Array, rawHex: string): void {
     try {
       const { buttonMap, analogButtons } = parseRideKeyPadStatus(payloadBytes);
+
+      if (this.firmwareLocked) {
+        this.firmwareLocked = false;
+        this.onFirmwareLock(false);
+      }
 
       if (this.detectedRole === null) {
         const detected = detectControllerRole(analogButtons);
@@ -567,6 +607,8 @@ export class ZwiftRideClient {
   private handleDisconnected(): void {
     this.cleanupListeners();
     this.detectedRole = null;
+    this.firmwareLocked = false;
+    this.onFirmwareLock(false);
     this.onHandshake(false);
     this.emitStatus("disconnected", "Verbindung getrennt");
     this.onLog("warn", "[Ride] Verbindung zum Zwift Ride getrennt.");
@@ -602,6 +644,8 @@ export class ZwiftRideClient {
     this.cleanupListeners();
     this.device = null;
     this.detectedRole = null;
+    this.firmwareLocked = false;
+    this.onFirmwareLock(false);
     this.onHandshake(false);
     if (device?.gatt?.connected) {
       device.gatt.disconnect();

@@ -66,6 +66,7 @@ export const ZWIFT_RIDE_OPCODES = {
   IDLE_HEARTBEAT: 0x15,
   BATTERY_STATUS: 0x19,
   KEYPAD_STATUS: 0x23,
+  SYSTEM_STATUS: 0xff,
 } as const;
 
 export interface ZwiftRideButtonDef {
